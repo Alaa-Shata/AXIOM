@@ -1,0 +1,15 @@
+# secrets and runtime state: never commit
+data/
+*.sqlite3*
+.env
+# build output
+.venv/
+__pycache__/
+.pytest_cache/
+node_modules/
+dist/
+.arduino/
+build/
+test-results/
+playwright-report/
+*.tsbuildinfo

@@ -1,0 +1,23 @@
+[project]
+name = "cyberguard"
+version = "1.0.0"
+description = "Educational ICS cybersecurity platform by Team Cyberion"
+requires-python = ">=3.12"
+dependencies = [
+  "fastapi",
+  "uvicorn[standard]",
+  "sqlalchemy",
+  "pydantic",
+  "pyserial",
+  "argon2-cffi",
+]
+
+[dependency-groups]
+dev = ["pytest", "httpx", "ziglang"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
