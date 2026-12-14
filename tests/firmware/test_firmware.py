@@ -19,29 +19,21 @@ PLAIN_LINES = [
 ]
 
 
-def settle(fw, virtual_clock):
-    """Let both servo ramps finish so that `out` can be compared."""
-    fw.advance(1400)
-    virtual_clock[0] += 1.4
-
-
 @pytest.mark.parametrize("version", [1, 2, 3])
 def test_virtual_device_matches_firmware_on_plain_lines(firmware, version):
-    fw, clock = firmware(version), [0.0]
-    virtual = VirtualDevice(version, lambda: clock[0])
+    fw = firmware(version)
+    virtual = VirtualDevice(version)
     for line in PLAIN_LINES:
         assert fw.request(line) == virtual.receive(line), line
-        settle(fw, clock)
 
 
 def test_virtual_device_matches_firmware_on_signed_lines(firmware):
-    fw, clock = firmware(3), [0.0]
-    virtual = VirtualDevice(3, lambda: clock[0])
+    fw = firmware(3)
+    virtual = VirtualDevice(3)
 
     def both(line: bytes) -> str:
         a, b = fw.request(line), virtual.receive(line)
         assert a == b, line
-        settle(fw, clock)
         return a
 
     nonce = "ab" * 16
@@ -58,8 +50,8 @@ def test_virtual_device_matches_firmware_on_signed_lines(firmware):
     def signed(seq, cmd):
         return f"A {seq} {cmd} {tag(session, f'CG3|C|{seq}|{cmd}')}".encode()
 
-    for seq, cmd in enumerate(["OPEN", "ANGLE 45", "ANGLE 91", "ANGLE -5", "ANGLE", "NOPE", "ALERT", "CAL 900 2100", "CAL 2100 900",
-                               "CAL 1000 1100", "CAL 499 2000", "CAL 1000", "CAL 1000 2000 3000", "CAL 100000 2000", "CAL -0 2000",
+    for seq, cmd in enumerate(["OPEN", "ANGLE 45", "ANGLE 91", "ANGLE -5", "ANGLE", "NOPE", "ALERT", "CAL 1100 1900", "CAL 2000 1000", "CAL 900 2100",
+                               "CAL 1000 1100", "CAL 999 2000", "CAL 1000", "CAL 1000 2000 3000", "CAL 100000 2000", "CAL -0 2000",
                                "LOCK", "OPEN", "CLOSE", "STATUS", "UNLOCK", "OPEN", "HELLO", "KEY 00"], 1):
         assert both(signed(seq, cmd)).startswith(f"R {seq} "), cmd
     assert both(signed(5, "OPEN")) == "ERR REPLAY"
@@ -91,7 +83,7 @@ def connect(fw) -> DeviceClient:
 def test_backend_client_controls_firmware(firmware):
     for version in (1, 2):
         fw = firmware(version)
-        assert fw.boot_lines == ["EVT BOOT"]
+        assert fw.boot_lines == ["EVT BOOT AXIOM"]
         client = DeviceClient(fw)
         assert client.identity.version == version
         assert client.command("ANGLE 30").target == 30
@@ -104,17 +96,15 @@ def test_backend_client_controls_firmware(firmware):
         client.open_session(b"\x01" * 32)
 
 
-def test_indicators_servo_and_ramp(firmware):
+def test_indicators_and_lockdown_position(firmware):
     fw = firmware(2)
     assert fw.status()["us"] == 1000
     fw.request(b"OPEN")
     s = fw.status()
     assert (s["green"], s["red"], s["buzzer"]) == (1, 0, 0)
-    fw.advance(675)
-    assert 1480 <= fw.status()["us"] <= 1520  # half way after 45 steps of 15 ms
-    fw.advance(700)
-    s = fw.status()
-    assert s["us"] == 2000 and s["green"] == 0
+    assert s["us"] == 2000
+    fw.advance(801)
+    assert fw.status()["green"] == 0
     fw.request(b"ANGLE 200")
     s = fw.status()
     assert (s["green"], s["red"], s["buzzer"]) == (0, 1, 1)
@@ -133,12 +123,12 @@ def test_indicators_servo_and_ramp(firmware):
 def test_v3_lockdown_survives_reset_and_calibration_persists(firmware):
     fw = firmware(3)
     client = connect(fw)
-    assert client.command("CAL 2200 800").ok
+    assert client.command("CAL 1900 1100").ok
     assert client.command("LOCK").locked
     fw.reset()
     assert client.command("STATUS").locked
     assert client.command("OPEN").code == "LOCKED"
-    assert fw.status()["us"] == 2200
+    assert fw.status()["us"] == 1900
     assert client.command("UNLOCK").ok and client.command("OPEN").ok
 
 
@@ -175,3 +165,43 @@ def test_session_requests_do_not_wear_the_eeprom(firmware):
 def test_host_mac_matches_rfc_4231():
     """Case 2 of RFC 4231. The firmware is checked against the same host code above."""
     assert tag(b"Jefe", "what do ya want for nothing?") == "5bdcc146bf60754e6a042426089575c7"
+
+
+SEQUENCE = [0, 15, 45, 90, 30, 75, 0]
+
+
+def expected_pulse(angle: int) -> int:
+    """map(angle, 0, 90, 1000, 2000) as in the sketch that moved the physical servo."""
+    return angle * (2000 - 1000) // 90 + 1000
+
+
+@pytest.mark.parametrize("version", [1, 2, 3])
+def test_servo_uses_the_tested_mapping(firmware, version):
+    fw = firmware(version)
+    client = connect(fw) if version == 3 else DeviceClient(fw)
+    virtual = VirtualDevice(version)
+    assert fw.status()["us"] == 1000  # closed after start
+    for angle in [*range(91), *SEQUENCE]:
+        reply = client.command(f"ANGLE {angle}")
+        assert reply.ok and reply.target == angle
+        virtual.target = angle
+        assert fw.status()["us"] == expected_pulse(angle) == virtual.pulse_us, angle
+    # One command, one pulse change: no step through zero or any other position.
+    client.command("ANGLE 30")
+    before = fw.status()["moves"]
+    client.command("ANGLE 75")
+    fw.advance(3000)
+    assert fw.status()["moves"] == before + 1
+    for bad in ("ANGLE 91", "ANGLE 180", "ANGLE -1", "ANGLE -45", "ANGLE 4.5", "ANGLE"):
+        assert not client.command(bad).ok
+        assert fw.status()["us"] == expected_pulse(75), bad
+    assert client.command("OPEN").target == 90 and fw.status()["us"] == 2000
+    assert client.command("CLOSE").target == 0 and fw.status()["us"] == 1000
+
+
+def test_calibration_cannot_leave_the_tested_range(firmware):
+    fw = firmware(3)
+    client = connect(fw)
+    for bad in ("CAL 999 2000", "CAL 1000 2001", "CAL 500 2500"):
+        assert client.command(bad).code == "RANGE"
+    assert client.command("OPEN").ok and fw.status()["us"] == 2000

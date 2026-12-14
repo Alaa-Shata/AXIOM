@@ -17,7 +17,7 @@ async function send(method: string, path: string, body?: unknown): Promise<Respo
       body: body === undefined ? undefined : JSON.stringify(body),
     })
   } catch {
-    throw new ApiError('The CyberGuard backend is not answering. Check that it is still running.', 0)
+    throw new ApiError('The AXIOM backend is not answering. Check that it is still running.', 0)
   }
 }
 

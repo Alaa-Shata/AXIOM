@@ -3,7 +3,7 @@
 Works without hardware. `frontend/e2e/demo.spec.ts` runs the same steps automatically.
 
 **Before:** run `scripts\start.bat`, log in as administrator, create an `operator` and a `guest` under *Users*, and
-open *Attack simulation* once. For a clean log, stop CyberGuard and rename the `data` folder first (with a
+open *Attack simulation* once. For a clean log, stop AXIOM and rename the `data` folder first (with a
 provisioned V3 board keep it: it holds the board's key).
 
 | Min | Show | Say |

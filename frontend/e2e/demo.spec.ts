@@ -150,7 +150,7 @@ test('threats, analytics, audit log and connection pages work', async () => {
   await expect(page.getByRole('cell', { name: 'the guest role is read-only' }).first()).toBeVisible()
   const download = page.waitForEvent('download')
   await page.getByRole('link', { name: 'Export CSV' }).click()
-  expect((await download).suggestedFilename()).toBe('cyberguard-audit.csv')
+  expect((await download).suggestedFilename()).toBe('axiom-audit.csv')
   await shot('audit')
   await go('Connection')
   await page.getByRole('button', { name: 'Use V1' }).click()

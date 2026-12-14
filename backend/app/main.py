@@ -26,7 +26,7 @@ from .services.attacks import ATTACKS
 from .services.audit import FIELDS
 from .services.auth import ABSOLUTE_S, AuthError
 
-COOKIE = "cyberguard_session"
+COOKIE = "axiom_session"
 Password = Annotated[str, Field(max_length=256)]
 Role = Literal["admin", "operator", "guest"]
 Version = Literal[1, 2, 3]
@@ -77,8 +77,8 @@ class Connect(Body):
 
 
 class Calibration(Body):
-    us_closed: int = Field(ge=500, le=2500)
-    us_open: int = Field(ge=500, le=2500)
+    us_closed: int = Field(ge=1000, le=2000)  # the range tested on the hardware
+    us_open: int = Field(ge=1000, le=2000)
 
 
 class Reason(Body):
@@ -168,7 +168,7 @@ def create_app(config: Config | None = None, open_serial=SerialTransport) -> Fas
         yield
         await run_in_threadpool(app.state.platform.close)
 
-    app = FastAPI(title="CyberGuard", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+    app = FastAPI(title="AXIOM", description="Secure Industrial Control Systems and Cyberattack Simulation Platform", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
     # Rejects other Host names, which stops DNS-rebinding pages from reaching the local API.
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1"])
 
@@ -410,7 +410,7 @@ def audit_routes(app: FastAPI) -> None:
     def audit_export(p: P, who: Admin, kind: Literal["csv", "json"], f: Filter):
         events = p.audit.query(**f.model_dump(), limit=None)
         p.audit.record("audit", actor=who.username, command=f"export {kind}", reason=f"{len(events)} events")
-        headers = {"Content-Disposition": f'attachment; filename="cyberguard-audit.{kind}"'}
+        headers = {"Content-Disposition": f'attachment; filename="axiom-audit.{kind}"'}
         if kind == "json":
             return Response(json.dumps(events, indent=1), media_type="application/json", headers=headers)
         out = io.StringIO()

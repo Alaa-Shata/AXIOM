@@ -22,9 +22,9 @@ test('lockdown keeps red on, pulses the buzzer for 10 s and never shows green', 
   expect(indicatorsAt('accepted', 10, true, Infinity)).toEqual({ ...off, red: true })
 })
 
-test('the valve moves 1 degree per 15 ms and stops on target', () => {
-  expect(rampStep(0, 90, 15)).toBe(1)
-  expect(rampStep(90, 0, 150)).toBe(80)
+test('the drawing moves 1 degree per 5 ms, straight to the target', () => {
+  expect(rampStep(0, 90, 5)).toBe(1)
+  expect(rampStep(90, 30, 50)).toBe(80)
   expect(rampStep(89.5, 90, 100)).toBe(90)
   expect(rampStep(45, 45, 100)).toBe(45)
 })

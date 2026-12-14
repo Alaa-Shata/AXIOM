@@ -16,7 +16,7 @@ Browser (React)  ──HTTP, WebSocket──  Backend (FastAPI)  ──Transport
 | Transport | `backend/app/devices/transport.py` | One line out, one line back |
 | Simulation | `simulator/virtual_device.py` | A device that follows the same protocol |
 | Storage | `backend/app/db.py` | SQLite models and settings |
-| Firmware | `firmware/lib/CyberGuard` | `CyberGuardCore.h` logic, `CyberGuard.h` UNO pins |
+| Firmware | `firmware/lib/AXIOM` | `AxiomCore.h` logic, `Axiom.h` UNO pins |
 
 ## Decisions worth knowing
 
@@ -25,8 +25,8 @@ Browser (React)  ──HTTP, WebSocket──  Backend (FastAPI)  ──Transport
   the main system.
 - **No fallback.** `DeviceManager` is in simulation *or* live mode. When live hardware disappears, values become
   unknown and commands fail until it returns or an administrator switches mode.
-- **The firmware core runs on the PC too.** `tests/firmware/` compiles `CyberGuardCore.h` with a PC compiler and
-  compares it line by line with the virtual device. Board-specific code (`CyberGuard.h`) is compiled but can only be
+- **The firmware core runs on the PC too.** `tests/firmware/` compiles `AxiomCore.h` with a PC compiler and
+  compares it line by line with the virtual device. Board-specific code (`Axiom.h`) is compiled but can only be
   tested on the real UNO.
 - **LEDs and buzzer in the interface are derived** from device replies with the timing table in the protocol.
 - **React Flow is not used.** No page has an editable graph; plain elements and SVG were enough.
@@ -36,4 +36,4 @@ Browser (React)  ──HTTP, WebSocket──  Backend (FastAPI)  ──Transport
 ## Runtime files
 
 `data/` (ignored by Git, readable by the current Windows user and administrators only): `cyberguard.sqlite3`, `audit.key`, `audit.head`,
-`device_keys.json`. Deleting the folder resets CyberGuard. A V3 board then has to be erased and provisioned again.
+`device_keys.json`. Deleting the folder resets AXIOM. A V3 board then has to be erased and provisioned again.

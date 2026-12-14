@@ -1,4 +1,4 @@
-"""Virtual Arduino: behaves like firmware/lib/CyberGuard/src/CyberGuardCore.h.
+"""Virtual Arduino: behaves like firmware/lib/AXIOM/src/AxiomCore.h.
 
 Written from docs/PROTOCOL.md, independently of the backend client, so both sides of the
 protocol are really exercised. tests/firmware/ checks it against the compiled firmware core.
@@ -7,12 +7,9 @@ protocol are really exercised. tests/firmware/ checks it against the compiled fi
 import hashlib
 import hmac
 import re
-import time
-from collections.abc import Callable
 
 RX_SIZE = 80
 MAX_ANGLE = 90
-RAMP_S = 0.015
 U32_MAX = 0xFFFFFFFF
 NUMBER = re.compile(r"-?(0|[1-9][0-9]*)")
 HEX32 = re.compile(r"[0-9a-f]{32}")
@@ -24,11 +21,10 @@ class Rejected(Exception):
 
 
 class VirtualDevice:
-    def __init__(self, version: int, clock: Callable[[], float] = time.monotonic):
+    def __init__(self, version: int):
         if version not in (1, 2, 3):
             raise ValueError("version must be 1, 2 or 3")
         self.version = version
-        self._clock = clock
         # Survives reset(), like EEPROM.
         self._key: bytes | None = None
         self._boot = 0
@@ -40,7 +36,6 @@ class VirtualDevice:
     def reset(self) -> None:
         """Power cycle: RAM state is lost, EEPROM state stays."""
         self.target = 0
-        self._ramp_from, self._ramp_at = 0, self._clock()
         self._session_key: bytes | None = None
         self._session_count = 0
         self._last_seq = 0
@@ -49,15 +44,10 @@ class VirtualDevice:
             self._boot += 1
 
     @property
-    def output(self) -> int:
-        """Angle of the pulse being commanded right now, ramping towards the target."""
-        steps = int((self._clock() - self._ramp_at) / RAMP_S + 1e-6)
-        distance = self.target - self._ramp_from
-        return self.target if steps >= abs(distance) else self._ramp_from + (steps if distance > 0 else -steps)
-
-    def _set_target(self, angle: int) -> None:
-        self._ramp_from, self._ramp_at = self.output, self._clock()
-        self.target = angle
+    def pulse_us(self) -> int:
+        """Pulse the firmware would write: the mapping tested on the physical servo."""
+        closed, opened = self.calibration
+        return closed + int(self.target * (opened - closed) / MAX_ANGLE)
 
     # ---- serial side ----
     def receive(self, line: bytes) -> str | None:
@@ -77,7 +67,7 @@ class VirtualDevice:
             provisioned = self.version == 3 and self._key is not None
             dev = self._mac(self._key, "CG3|ID")[:8] if provisioned else "00000000"
             v = self.version
-            return f"HELLO CG ver={v} fw={v}.0.0 proto=1 prov={int(provisioned)} dev={dev}"
+            return f"HELLO CG ver={v} fw={v}.1.0 proto=1 prov={int(provisioned)} dev={dev}"
         if self.version < 3:
             return self._execute(text)
         if text.startswith("A "):
@@ -106,12 +96,12 @@ class VirtualDevice:
                     raise Rejected("RANGE")
             if self.locked:
                 raise Rejected("LOCKED")
-            self._set_target(angle)
+            self.target = angle
         elif cmd in ("LOCK", "UNLOCK"):
             self.locked = self._lock_latch = cmd == "LOCK"
             if self.locked:
-                self._set_target(0)
-        return f"OK {cmd} tgt={self.target} out={self.output} lock={int(self.locked)}"
+                self.target = 0
+        return f"OK {cmd} tgt={self.target} out={self.target} lock={int(self.locked)}"
 
     @staticmethod
     def _number(text: str) -> int:
@@ -122,7 +112,7 @@ class VirtualDevice:
     def _calibrate(self, arg: str) -> None:
         first, _, second = arg.partition(" ")
         us = self._number(first), self._number(second)
-        if not all(500 <= v <= 2500 for v in us) or abs(us[0] - us[1]) < 200:
+        if not all(1000 <= v <= 2000 for v in us) or abs(us[0] - us[1]) < 200:
             raise Rejected("RANGE")
         self.calibration = us
 

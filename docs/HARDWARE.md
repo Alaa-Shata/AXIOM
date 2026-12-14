@@ -27,9 +27,9 @@ Do not connect the external +5 V to the Arduino's 5V pin while USB is plugged in
 1. Disconnect the servo arm from the valve.
 2. Build: `scripts\firmware.ps1 v3`.
 3. Upload: `scripts\firmware.ps1 v3 -Upload -Port COM3`, then type `UPLOAD`. The servo goes to 0°.
-4. Start CyberGuard, open *Connection*, choose the port, *Connect hardware*, and confirm creating the key.
-5. Send CLOSE, then 10°, 20° and so on. If 0° or 90° misses the end stops, adjust the pulses under *Limits and
-   calibration* in steps of 50 µs. Stop if the servo hums against a stop.
+4. Start AXIOM, open *Connection*, choose the port, *Connect hardware*, and confirm creating the key.
+5. Send CLOSE, then 10°, 20° and so on. The pulses are 1000 µs at 0° and 2000 µs at 90°, as in the team's tested
+   sketch. *Limits and calibration* can only narrow that range. Stop if the servo hums against a stop.
 6. Attach the arm and go through the checklist.
 
 ## Checklist (needs the physical board)

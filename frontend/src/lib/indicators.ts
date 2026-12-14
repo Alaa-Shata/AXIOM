@@ -47,9 +47,12 @@ export function useIndicators(): Indicators {
   return state
 }
 
-/** Follows the acknowledged target at the firmware's ramp speed: 1 degree per 15 ms. */
+/**
+ * Moves the drawing to the acknowledged target. The firmware writes the target pulse at once and the
+ * servo turns at its own speed, so 5 ms per degree is a typical speed, not a measurement.
+ */
 export function rampStep(current: number, target: number, ms: number): number {
-  const step = ms / 15
+  const step = ms / 5
   return Math.abs(target - current) <= step ? target : current + Math.sign(target - current) * step
 }
 

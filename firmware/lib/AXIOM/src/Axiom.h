@@ -3,7 +3,7 @@
 #include <Arduino.h>
 #include <EEPROM.h>
 #include <Servo.h>
-#include "CyberGuardCore.h"
+#include "AxiomCore.h"
 
 // Fixed by the assembled hardware. Do not change.
 const uint8_t PIN_BUZZER = 6, PIN_GREEN = 7, PIN_RED = 8, PIN_SERVO = 9;
@@ -33,9 +33,9 @@ void setup() {
   pinMode(PIN_GREEN, OUTPUT);
   pinMode(PIN_RED, OUTPUT);
   Serial.begin(9600);
-  cg::begin(SERVO_US_0, SERVO_US_90);              // sets the closed position first
-  valveServo.attach(PIN_SERVO, 500, 2500);          // then starts driving the pin
-  cg::writeServo();                                 // attach() resets the pulse to its default
+  valveServo.attach(PIN_SERVO);
+  valveServo.writeMicroseconds(SERVO_US_0);  // closed at once, before the slower start-up work
+  cg::begin(SERVO_US_0, SERVO_US_90);
 }
 
 void loop() {

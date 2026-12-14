@@ -78,7 +78,7 @@ export function Board({ powered, light, angle, moving, selected, onSelect }: Boa
   } satisfies Record<keyof typeof W, boolean>
 
   return (
-    <svg viewBox="30 40 1150 640" className="w-full min-w-[760px]" role="group" aria-label="Assembled CyberGuard prototype. Choose a component to learn about it.">
+    <svg viewBox="30 40 1150 640" className="w-full min-w-[760px]" role="group" aria-label="Assembled AXIOM prototype. Choose a component to learn about it.">
       <defs>
         <linearGradient id="uno" x2="0" y2="1"><stop stopColor="#12818a" /><stop offset="1" stopColor="#0a5f69" /></linearGradient>
         <linearGradient id="metal" x2="0" y2="1"><stop stopColor="#dde5ec" /><stop offset=".5" stopColor="#97a5b2" /><stop offset="1" stopColor="#6f7e8c" /></linearGradient>

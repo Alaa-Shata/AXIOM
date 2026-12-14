@@ -1,6 +1,6 @@
 # Threat model
 
-CyberGuard is an educational prototype. This page says what it defends, against whom, and where it stops.
+AXIOM is an educational prototype. This page says what it defends, against whom, and where it stops.
 
 ## What is protected
 

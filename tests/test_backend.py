@@ -306,7 +306,7 @@ def test_audit_search_export_and_secrecy(app, admin):
     assert admin.get("/api/audit", params={"search": "%"}).json()["events"] == []
     assert "'=HYPERLINK" in admin.get("/api/audit/export/csv").text
     text = admin.get("/api/audit/export/json").text
-    assert PASSWORD not in text and admin.cookies["cyberguard_session"] not in text
+    assert PASSWORD not in text and admin.cookies["axiom_session"] not in text
 
 
 def test_guests_do_not_see_identities(app, admin):

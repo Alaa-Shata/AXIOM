@@ -8,17 +8,20 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include "CyberGuardCore.h"
+#include "AxiomCore.h"
 
 static uint32_t nowMs;
 static bool pins[3];
 static uint16_t servoUs;
 static uint8_t eeprom[1024];
-static uint32_t eepromWrites;
+static uint32_t eepromWrites, servoMoves;
 
 void halPutc(char c) { putchar(c); }
 void halPin(HalPin pin, bool on) { pins[pin] = on; }
-void halServoUs(uint16_t us) { servoUs = us; }
+void halServoUs(uint16_t us) {
+  if (us != servoUs) servoMoves++;
+  servoUs = us;
+}
 uint8_t halEepromRead(uint16_t a) { return eeprom[a]; }
 void halEepromUpdate(uint16_t a, uint8_t v) {
   if (eeprom[a] != v) { eeprom[a] = v; eepromWrites++; }
@@ -51,7 +54,7 @@ int main() {
         break;
       }
       case 'S':
-        printf("green=%d red=%d buzzer=%d us=%u writes=%u\n", pins[HAL_GREEN], pins[HAL_RED], pins[HAL_BUZZER], servoUs, eepromWrites);
+        printf("green=%d red=%d buzzer=%d us=%u writes=%u moves=%u\n", pins[HAL_GREEN], pins[HAL_RED], pins[HAL_BUZZER], servoUs, eepromWrites, servoMoves);
         break;
     }
     puts(".");

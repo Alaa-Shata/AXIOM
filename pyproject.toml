@@ -1,7 +1,7 @@
 [project]
-name = "cyberguard"
+name = "axiom"
 version = "1.0.0"
-description = "Educational ICS cybersecurity platform by Team Cyberion"
+description = "Educational ICS cybersecurity platform by Team Vanguard"
 requires-python = ">=3.12"
 dependencies = [
   "fastapi",

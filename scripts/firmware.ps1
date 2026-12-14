@@ -15,7 +15,7 @@ $names = if ($Sketch -eq 'all') { 'v1', 'v2', 'v3', 'eeprom_reset' } else { $Ske
 foreach ($name in $names) {
     $path = if ($name -eq 'eeprom_reset') { 'firmware\tools\eeprom_reset' } else { "firmware\$name" }
     Write-Host "== Build $name" -ForegroundColor Cyan
-    & $ArduinoCli compile --fqbn arduino:avr:uno --library firmware\lib\CyberGuard --warnings default --build-path "build\firmware\$name" $path
+    & $ArduinoCli compile --fqbn arduino:avr:uno --library firmware\lib\AXIOM --warnings default --build-path "build\firmware\$name" $path
     if ($LASTEXITCODE) { throw "Build of $name failed." }
 }
 

@@ -1,4 +1,4 @@
-"""Attack demonstrations against CyberGuard's own code.
+"""Attack demonstrations against AXIOM's own code.
 
 Nothing here decides an outcome. Each attack sends real input through the same ControlService,
 AuthService, DeviceClient and (virtual or physical) device the platform uses, then reports what
@@ -97,7 +97,7 @@ def brute_force(b: Bench) -> None:
         return
     password = secrets.token_urlsafe(12)
     b.auth.create_first_admin("lab-admin", password)
-    guesses = ["password123", "admin12345", "letmein2026", "qwerty12345", "cyberguard1"][:MAX_FAILURES] + [password]
+    guesses = ["password123", "admin12345", "letmein2026", "qwerty12345", "axiom12345"][:MAX_FAILURES] + [password]
     for n, guess in enumerate(guesses, 1):
         correct = guess is password
 

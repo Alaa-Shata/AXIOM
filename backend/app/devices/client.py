@@ -77,7 +77,7 @@ class DeviceClient:
     def _hello(self) -> Identity:
         m = IDENTITY.fullmatch(self.raw(b"HELLO"))
         if not m:
-            raise ProtocolError("not a CyberGuard device")
+            raise ProtocolError("not an AXIOM device")
         return Identity(int(m[1]), m[2], m[3] == "1", m[4])
 
     # ---- version 3 ----

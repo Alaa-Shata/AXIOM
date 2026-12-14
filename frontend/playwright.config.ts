@@ -19,6 +19,6 @@ export default defineConfig({
     url: `http://localhost:${PORT}/api/me`,
     timeout: 180_000,
     reuseExistingServer: false,
-    env: { CYBERGUARD_PORT: String(PORT), CYBERGUARD_DATA: join(mkdtempSync(join(tmpdir(), 'cyberguard-e2e-')), 'data') },
+    env: { AXIOM_PORT: String(PORT), AXIOM_DATA: join(mkdtempSync(join(tmpdir(), 'axiom-e2e-')), 'data') },
   },
 })

@@ -21,7 +21,7 @@ const dark = { color: '#263a4f', metalness: 0.6, roughness: 0.45 }
 /** Share of the pipe that a quarter-turn disc leaves open. An illustration, not hydraulics. */
 export const opening = (angle: number) => 1 - Math.cos((angle * Math.PI) / 180)
 
-/** The displayed angle, advanced every frame at the speed of the firmware ramp. */
+/** The displayed angle, advanced every frame at a typical servo speed. */
 function useLiveAngle(target: number | null) {
   const angle = useRef(target ?? 0)
   useFrame((_, delta) => { if (target !== null) angle.current = rampStep(angle.current, target, Math.min(delta, 0.1) * 1000) })

@@ -102,7 +102,7 @@ function Connection() {
       {(error || ports.error) && <Note tone="bad" className="mt-3">{error || ports.error}</Note>}
       {asking === 'needs_provisioning' && (
         <PasswordDialog title="Give this board a key?" confirm="Create key and connect" onClose={() => setAsking(null)} onConfirm={(password) => connect({ provision: true, password })}>
-          The board has no device key yet. CyberGuard will create one and send it over the USB cable once. Do this only when you trust the cable and the computer.
+          The board has no device key yet. AXIOM will create one and send it over the USB cable once. Do this only when you trust the cable and the computer.
         </PasswordDialog>
       )}
       {asking === 'needs_demo_profile' && (
@@ -130,11 +130,11 @@ function Limits() {
       </form>
       <form className="mt-5 flex flex-wrap items-end gap-3" onSubmit={(e) => { e.preventDefault(); void save('cal', () => api('POST', '/device/calibration', us)) }}>
         {([['us_closed', 'Pulse at 0° (µs)'], ['us_open', 'Pulse at 90° (µs)']] as const).map(([k, label]) => (
-          <Field key={k} label={label}><input type="number" min={500} max={2500} required className="field num w-28!" value={us[k]} onChange={(e) => setUs({ ...us, [k]: Number(e.target.value) })} /></Field>
+          <Field key={k} label={label}><input type="number" min={1000} max={2000} required className="field num w-28!" value={us[k]} onChange={(e) => setUs({ ...us, [k]: Number(e.target.value) })} /></Field>
         ))}
         <Button type="submit" disabled={device.version !== 3 || device.status !== 'connected'} busy={busy === 'cal'}>Calibrate servo</Button>{done === 'cal' && <span role="status" className="pb-2 text-ok">Stored on the device</span>}
       </form>
-      <p className="mt-2 text-[0.9rem] text-dim">Change pulses in small steps and watch the servo. The fields start at the factory values, not at what the device has stored. {device.version !== 3 && 'V1 and V2 are calibrated in the sketch.'}</p>
+      <p className="mt-2 text-[0.9rem] text-dim">The tested range is 1000 to 2000 µs, and the device refuses anything outside it. The fields start at the tested values, not at what the device has stored. {device.version !== 3 && 'V1 and V2 are calibrated in the sketch.'}</p>
       {error && <Note tone="bad" className="mt-3">{error}</Note>}
     </Panel>
   )

@@ -147,7 +147,7 @@ class DeviceManager:
                     self._audit.record("device", source="live", severity="medium", command="provision device key",
                                        device=client.identity.device_id)
                 if not key:
-                    raise ConnectRefused("This board holds a key CyberGuard does not know. Erase it with the EEPROM reset "
+                    raise ConnectRefused("This board holds a key AXIOM does not know. Erase it with the EEPROM reset "
                                          "sketch, then provision it again.", "unknown_key")
                 client.open_session(key)
             self.version, self.demo_profile = identity.version, identity.version < 3

@@ -1,6 +1,8 @@
-# CyberGuard
+# AXIOM
 
-An educational industrial control security platform by Team Cyberion. It controls a servo "valve" on an Arduino UNO and
+**Secure Industrial Control Systems and Cyberattack Simulation Platform**, by Team Vanguard.
+
+An educational platform. It controls a servo "valve" on an Arduino UNO and
 shows how three levels of protection change what an attacker can do.
 
 | Version | Adds |

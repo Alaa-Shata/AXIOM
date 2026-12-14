@@ -1,4 +1,4 @@
-// CyberGuard firmware, Version 2. Access Control: adds the LOCK and UNLOCK latch. Users and roles are enforced by the backend.
+// AXIOM firmware, Version 2. Access Control: adds the LOCK and UNLOCK latch. Users and roles are enforced by the backend.
 // Protocol: docs/PROTOCOL.md. Build: scripts/firmware.ps1
 #define CG_VERSION 2
 
@@ -9,4 +9,4 @@
 #include <EEPROM.h>
 #include <Servo.h>
 
-#include <CyberGuard.h>
+#include <Axiom.h>

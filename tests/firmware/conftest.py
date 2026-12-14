@@ -11,7 +11,7 @@ from backend.app.devices.transport import TransportError
 
 ROOT = Path(__file__).resolve().parents[2]
 BUILD = ROOT / "build" / "harness"
-CORE = ROOT / "firmware" / "lib" / "CyberGuard" / "src"
+CORE = ROOT / "firmware" / "lib" / "AXIOM" / "src"
 CRYPTO = ROOT / ".arduino" / "libraries" / "Crypto" / "src"
 HARNESS = Path(__file__).with_name("host_harness.cpp")
 
@@ -22,7 +22,7 @@ def build(version: int) -> Path:
         if not CRYPTO.exists():
             pytest.fail("Arduino Crypto library missing: run scripts/setup.ps1")
         sources += [CRYPTO / f for f in ("SHA256.cpp", "Hash.cpp", "Crypto.cpp")]
-    digest = hashlib.sha256((CORE / "CyberGuardCore.h").read_bytes() + HARNESS.read_bytes()).hexdigest()[:12]
+    digest = hashlib.sha256((CORE / "AxiomCore.h").read_bytes() + HARNESS.read_bytes()).hexdigest()[:12]
     exe = BUILD / f"v{version}-{digest}.exe"
     if not exe.exists():
         BUILD.mkdir(parents=True, exist_ok=True)

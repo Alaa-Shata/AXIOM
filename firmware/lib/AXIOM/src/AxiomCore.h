@@ -1,11 +1,11 @@
-// CyberGuard protocol core (see docs/PROTOCOL.md). Team Cyberion.
+// AXIOM protocol core (see docs/PROTOCOL.md). Team Vanguard.
 // Hardware-independent: the same code runs on the UNO and in the PC test harness.
 #pragma once
 #include <stdint.h>
 #include <string.h>
 
 #ifndef CG_VERSION
-#error "Define CG_VERSION as 1, 2 or 3 before including CyberGuard"
+#error "Define CG_VERSION as 1, 2 or 3 before including AXIOM"
 #endif
 
 #ifdef __AVR__
@@ -23,7 +23,7 @@
 #include <SHA256.h>
 #endif
 
-// ---- Provided by the board layer (CyberGuard.h) or the test harness ----
+// ---- Provided by the board layer (Axiom.h) or the test harness ----
 enum HalPin : uint8_t { HAL_GREEN, HAL_RED, HAL_BUZZER };
 void halPutc(char c);
 void halPin(HalPin pin, bool on);
@@ -36,7 +36,6 @@ namespace cg {
 
 const uint8_t RX_SIZE = 80;
 const uint8_t MAX_ANGLE = 90;
-const uint8_t RAMP_MS = 15;
 const uint16_t RX_IDLE_MS = 1000;
 const uint16_t LED_MS = 800;
 const uint16_t BUZZ_MS = 300;
@@ -48,10 +47,10 @@ uint8_t rxLen;
 bool rxOverflow, rxBad;
 uint32_t rxLast;
 
-uint8_t tgt, out;
+uint8_t tgt;
 bool locked;
 uint16_t us0, us90;
-uint32_t rampAt, pulseAt, lockAt;
+uint32_t pulseAt, lockAt;
 enum Pulse : uint8_t { NONE, GREEN, RED };
 Pulse pulse;
 
@@ -81,8 +80,9 @@ void startTx(PGM_P s) { txLen = 0; putP(s); }
 
 void signal(Pulse p) { pulse = p; pulseAt = halMillis(); }
 
+// The mapping tested on the physical servo: map(angle, 0, 90, us0, us90), written directly.
 void writeServo() {
-  halServoUs((uint16_t)((int32_t)us0 + ((int32_t)us90 - (int32_t)us0) * out / MAX_ANGLE));
+  halServoUs((uint16_t)((int32_t)tgt * ((int32_t)us90 - (int32_t)us0) / MAX_ANGLE + us0));
 }
 
 #if CG_VERSION == 3
@@ -151,7 +151,8 @@ void advanceBoot() {
 }
 
 bool calValid(uint16_t a, uint16_t b) {
-  return a >= 500 && a <= 2500 && b >= 500 && b <= 2500 && (a > b ? a - b : b - a) >= 200;
+  // Never outside the 1000-2000 us range tested on the hardware.
+  return a >= 1000 && a <= 2000 && b >= 1000 && b <= 2000 && (a > b ? a - b : b - a) >= 200;
 }
 void loadState() {
   provisioned = halEepromRead(ADDR_MAGIC) == 'C' && halEepromRead(ADDR_MAGIC + 1) == '3';
@@ -168,7 +169,7 @@ void loadState() {
 
 void setLock(bool on) {
   locked = on;
-  if (on) { tgt = 0; lockAt = halMillis(); }
+  if (on) { tgt = 0; writeServo(); lockAt = halMillis(); }
 #if CG_VERSION == 3
   halEepromUpdate(ADDR_LOCK, on ? 1 : 0);
 #endif
@@ -195,6 +196,7 @@ bool fail(PGM_P code) { putP(PSTR("ERR ")); putP(code); signal(RED); return fals
 bool moveTo(uint8_t angle) {
   if (locked) return fail(PSTR("LOCKED"));
   tgt = angle;
+  writeServo();
   return true;
 }
 
@@ -230,7 +232,7 @@ void execute(char *cmd) {
     if (second) *second++ = 0;
     uint8_t ra = parseNum(arg, 5, a), rb = second ? parseNum(second, 5, b) : 1;
     if (ra == 1 || rb == 1) ok = fail(PSTR("BAD_ARG"));
-    else if (ra || rb || a > 2500 || b > 2500 || !calValid(a, b)) ok = fail(PSTR("RANGE"));
+    else if (ra || rb || a > 2000 || b > 2000 || !calValid(a, b)) ok = fail(PSTR("RANGE"));
     else {
       us0 = a; us90 = b;
       uint32_t cal = a << 16 | b;
@@ -253,13 +255,13 @@ void execute(char *cmd) {
   putP(PSTR("OK "));
   while (*cmd) put(*cmd++);
   putP(PSTR(" tgt=")); putNum(tgt);
-  putP(PSTR(" out=")); putNum(out);
+  putP(PSTR(" out=")); putNum(tgt);  // no ramp: the pulse is already at the target
   putP(PSTR(" lock=")); put(locked ? '1' : '0');
 }
 
 void hello() {
   startTx(PSTR("HELLO CG ver=")); putNum(CG_VERSION);
-  putP(PSTR(" fw=")); putNum(CG_VERSION); putP(PSTR(".0.0 proto=1 prov="));
+  putP(PSTR(" fw=")); putNum(CG_VERSION); putP(PSTR(".1.0 proto=1 prov="));
 #if CG_VERSION == 3
   put(provisioned ? '1' : '0');
   putP(PSTR(" dev="));
@@ -388,16 +390,16 @@ void feed(char c) {
 }
 
 void begin(uint16_t defaultUs0, uint16_t defaultUs90) {
-  rxLen = txLen = tgt = out = 0;
+  rxLen = txLen = tgt = 0;
   rxOverflow = rxBad = locked = false;
   pulse = NONE;
   us0 = defaultUs0; us90 = defaultUs90;
-  rampAt = lockAt = rxLast = halMillis();
+  lockAt = rxLast = halMillis();
 #if CG_VERSION == 3
   loadState();
 #endif
   writeServo();
-  startTx(PSTR("EVT BOOT"));
+  startTx(PSTR("EVT BOOT AXIOM"));
   sendTx();
 }
 
@@ -409,12 +411,6 @@ void tick() {
     rxOverflow = rxBad = false;
     startTx(PSTR("EVT RX_TIMEOUT"));
     sendTx();
-  }
-  if (out == tgt) rampAt = now;
-  else if (now - rampAt >= RAMP_MS) {
-    rampAt += RAMP_MS;
-    out += out < tgt ? 1 : -1;
-    writeServo();
   }
   uint32_t age = now - pulseAt, lockAge = now - lockAt;
   if (pulse != NONE && age >= LED_MS) pulse = NONE;

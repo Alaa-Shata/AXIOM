@@ -12,8 +12,8 @@ ROOT = Path(__file__).resolve().parents[2]
 
 @dataclass
 class Config:
-    data_dir: Path = field(default_factory=lambda: Path(os.environ.get("CYBERGUARD_DATA", ROOT / "data")))
-    port: int = field(default_factory=lambda: int(os.environ.get("CYBERGUARD_PORT", "8000")))
+    data_dir: Path = field(default_factory=lambda: Path(os.environ.get("AXIOM_DATA", ROOT / "data")))
+    port: int = field(default_factory=lambda: int(os.environ.get("AXIOM_PORT", "8000")))
     frontend_dist: Path = ROOT / "frontend" / "dist"
     # The Vite dev server is a different origin from the API.
     dev_origins: tuple[str, ...] = ("http://localhost:5173", "http://127.0.0.1:5173")

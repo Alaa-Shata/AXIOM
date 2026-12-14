@@ -1,4 +1,4 @@
-// CyberGuard firmware, Version 1. Basic Protection: strict command validation and safety limits, no authentication.
+// AXIOM firmware, Version 1. Basic Protection: strict command validation and safety limits, no authentication.
 // Protocol: docs/PROTOCOL.md. Build: scripts/firmware.ps1
 #define CG_VERSION 1
 
@@ -9,4 +9,4 @@
 #include <EEPROM.h>
 #include <Servo.h>
 
-#include <CyberGuard.h>
+#include <Axiom.h>

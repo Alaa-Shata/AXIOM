@@ -90,7 +90,7 @@ class SerialTransport:
 def _reason(e: Exception) -> str:
     text = str(e)
     if "PermissionError" in text or "Access is denied" in text:
-        return "port is in use by another program"
+        return "port is in use by another program. Close the Serial Monitor in the Arduino IDE"
     if "FileNotFoundError" in text:
         return "port not found"
     return "device disconnected or not responding"

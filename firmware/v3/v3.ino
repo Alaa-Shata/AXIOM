@@ -1,4 +1,4 @@
-// CyberGuard firmware, Version 3. Advanced Security: HMAC-SHA256 signed commands, replay protection, lockdown kept in EEPROM.
+// AXIOM firmware, Version 3. Advanced Security: HMAC-SHA256 signed commands, replay protection, lockdown kept in EEPROM.
 // Protocol: docs/PROTOCOL.md. Build: scripts/firmware.ps1
 #define CG_VERSION 3
 
@@ -10,4 +10,4 @@
 #include <Servo.h>
 #include <Crypto.h>
 #include <SHA256.h>
-#include <CyberGuard.h>
+#include <Axiom.h>

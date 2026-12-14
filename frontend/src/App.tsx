@@ -40,7 +40,7 @@ export default function App() {
   useEffect(() => { void boot() }, [boot])
   return (
     <MotionConfig reducedMotion="user">
-      {booting ? <Loading what="Starting CyberGuard" />
+      {booting ? <Loading what="Starting AXIOM" />
         : bootError ? <main className="mx-auto mt-24 max-w-md space-y-4 p-4"><Note tone="bad">{bootError}</Note><Button onClick={boot}>Try again</Button></main>
         : user ? <Shell user={user} /> : <Login />}
     </MotionConfig>
@@ -65,8 +65,9 @@ function Login() {
       </div>
       <form onSubmit={submit} className="m-auto w-full max-w-sm space-y-4 p-6">
         <div className="mb-8">
-          <h1 className="text-5xl">CyberGuard</h1>
-          <p className="text-dim">Industrial control security by Team Cyberion</p>
+          <h1 className="text-5xl">AXIOM</h1>
+          <p className="text-dim">Secure Industrial Control Systems and Cyberattack Simulation Platform</p>
+          <p className="mt-1 text-dim">Team Vanguard</p>
         </div>
         {needsSetup && <Note>First start: choose the administrator account. There is no default password.</Note>}
         <Field label="Username"><input className="field" autoComplete="username" autoCapitalize="none" required autoFocus value={username} onChange={(e) => setUsername(e.target.value)} /></Field>
@@ -104,7 +105,7 @@ function Shell({ user }: { user: User }) {
     return () => removeEventListener('hashchange', update)
   }, [])
   const active = pages.find((p) => p.id === hash) ?? pages[0]
-  useEffect(() => { document.title = `${active.label} · CyberGuard` }, [active.label])
+  useEffect(() => { document.title = `${active.label} · AXIOM` }, [active.label])
 
   const leave = async () => {
     await api('POST', '/logout').catch(() => {})
@@ -115,7 +116,7 @@ function Shell({ user }: { user: User }) {
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[13.5rem_1fr]">
       <aside className="border-line bg-panel max-lg:border-b lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:border-r">
-        <p className="px-4 pt-3 font-head text-2xl font-semibold lg:pb-4 lg:pt-5">CyberGuard</p>
+        <p className="px-4 pt-3 font-head text-2xl font-semibold leading-tight lg:pb-4 lg:pt-5">AXIOM<span className="block font-sans text-[0.85rem] font-normal text-dim">Team Vanguard</span></p>
         <nav aria-label="Modules" className="flex gap-1 overflow-x-auto p-2 lg:flex-1 lg:flex-col lg:overflow-y-auto">
           {pages.map(({ id, label, icon: Icon }) => (
             <a key={id} href={`#${id}`} aria-current={id === active.id ? 'page' : undefined}
@@ -134,7 +135,7 @@ function Shell({ user }: { user: User }) {
           <AccountInfo user={user} onPassword={() => setChanging(true)} onLeave={leave} />
         </div>
         <main className="mx-auto max-w-[1500px] space-y-4 p-4 lg:p-6">
-          {!linked && snapshot && <Note tone="bad">Contact with the CyberGuard backend is lost. Values below may be out of date. Reconnecting…</Note>}
+          {!linked && snapshot && <Note tone="bad">Contact with the AXIOM backend is lost. Values below may be out of date. Reconnecting…</Note>}
           {snapshot && <DeviceBanner admin={user.role === 'admin'} />}
           <h1 className="text-4xl">{active.label}</h1>
           {snapshot

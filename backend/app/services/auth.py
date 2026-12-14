@@ -154,7 +154,7 @@ class AuthService:
     def create_first_admin(self, username: str, password: str) -> None:
         with self._admin_lock:
             if self.has_users():
-                raise AuthError(409, "CyberGuard is already set up.")
+                raise AuthError(409, "AXIOM is already set up.")
             self._create(username, password, "admin", "first-run setup")
 
     def create_user(self, actor: Principal, username: str, password: str, role: str) -> dict:

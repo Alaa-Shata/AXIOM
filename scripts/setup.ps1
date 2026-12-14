@@ -1,4 +1,4 @@
-# Installs everything CyberGuard needs into this folder. Safe to run again.
+# Installs everything AXIOM needs into this folder. Safe to run again.
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path $PSScriptRoot)
 
@@ -26,4 +26,4 @@ if ($ArduinoCli) {
 } else {
     Write-Host 'Arduino IDE not found: simulation works, but firmware cannot be built here.' -ForegroundColor Yellow
 }
-Write-Host "`nReady. Start CyberGuard with scripts\start.bat" -ForegroundColor Green
+Write-Host "`nReady. Start AXIOM with scripts\start.bat" -ForegroundColor Green

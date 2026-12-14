@@ -1,9 +1,12 @@
-# CyberGuard Serial Protocol (CGP/1)
+# AXIOM Serial Protocol (CGP/1)
 
 Shared contract between the backend client (`backend/app/devices/`), the virtual
 device (`simulator/virtual_device.py`) and the firmware core
-(`firmware/lib/CyberGuard/src/CyberGuardCore.h`). `tests/firmware/` runs the same
+(`firmware/lib/AXIOM/src/AxiomCore.h`). `tests/firmware/` runs the same
 conversations against the last two and fails if they differ.
+
+The project was called CyberGuard before. `CG` in messages and MAC inputs is part of the protocol and stays, so that
+provisioned boards and older firmware keep working.
 
 ## 1. Transport and framing
 
@@ -29,7 +32,7 @@ Opening the port resets an UNO (DTR). The device prints `EVT BOOT` when ready.
 | `STATUS` | plain | plain | signed | Report state |
 | `ALERT` | plain | plain | signed | Red LED and buzzer: the backend refused something |
 | `LOCK` / `UNLOCK` | – | plain | signed | Close the valve and refuse control / release |
-| `CAL <us0> <us90>` | – | – | signed | Servo pulse widths, 500–2500 µs, at least 200 µs apart (may be reversed) |
+| `CAL <us0> <us90>` | – | – | signed | Servo pulse widths, 1000–2000 µs (the tested range), at least 200 µs apart (may be reversed) |
 | `KEY <64 hex>` | – | – | once | Provision the device key. Refused once a key exists |
 | `SES <32 hex>` | – | – | yes | Establish a session (section 4) |
 
@@ -45,8 +48,8 @@ ERR <CODE>
 ```
 
 - `tgt`: the **acknowledged target** angle.
-- `out`: the angle of the pulse **currently being commanded**; the firmware ramps
-  it towards `tgt` at 1° per 15 ms.
+- `out`: the angle of the pulse being commanded. Firmware x.1.0 writes the target pulse directly, so it always
+  equals `tgt`. Firmware x.0.0 moved in steps. The field stays so that both are understood.
 - Neither is a measurement. The hardware has no position sensor, so no message
   ever claims a measured position.
 
