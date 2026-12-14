@@ -71,6 +71,14 @@ test('the digital twin renders in 3D', async () => {
   await expect(page.getByRole('img', { name: /3D pipeline, valve at 90 degrees/ })).toBeVisible()
   await page.waitForTimeout(2500)
   await shot('twin')
+  // Commands from the twin take the real path, and the drawing shows what the device acknowledged.
+  for (const angle of [0, 15, 45, 90, 30, 75, 0]) {
+    await page.getByLabel('Angle', { exact: true }).fill(String(angle))
+    await page.getByRole('button', { name: `Move to ${angle}°` }).click()
+    await expect(page.getByRole('img', { name: new RegExp(`3D pipeline, valve at ${angle} degrees`) })).toBeVisible()
+    const state = await page.evaluate(async () => (await (await fetch('/api/state')).json()).device)
+    expect(state).toMatchObject({ acknowledged: angle, mode: 'simulation', measured: null })
+  }
 })
 
 test('attacks get through V2 but not V3', async () => {
@@ -135,6 +143,81 @@ test('an operator can lock down, only an administrator can recover', async () =>
   await expect(page.getByRole('button', { name: 'Emergency lockdown' })).toBeVisible()
 })
 
+const facility = (text: RegExp) => expect(page.getByRole('img', { name: text })).toBeVisible()
+
+test('the cyber range follows the active device', async () => {
+  await go('Industrial Cyber Range')
+  await expect(page.locator('canvas')).toBeVisible()
+  await page.getByRole('button', { name: 'Open', exact: true }).click()
+  await facility(/Water facility, valve at 90 degrees, homes supplied/)
+  await page.waitForTimeout(3000)
+  await shot('range-overview')
+  for (const view of ['reservoir', 'pumps', 'valve', 'sensors', 'station', 'homes']) {
+    await page.getByRole('navigation', { name: 'Camera' }).getByRole('button', { name: view }).click()
+    if (SHOTS) await page.waitForTimeout(3500)
+    await shot(`range-${view}`)
+  }
+  await page.getByRole('button', { name: 'Close', exact: true }).click()
+  await facility(/valve at 0 degrees, supply interrupted/)
+})
+
+test('attacks in the range show real sandbox results and leave the device alone', async () => {
+  await page.getByRole('group', { name: 'Attack' }).getByRole('button', { name: 'Command tampering' }).click()
+  await page.getByRole('button', { name: 'Attack the facility' }).click()
+  await expect(page.getByText('Attack carried out by the device.')).toBeVisible()
+  await facility(/valve at 90 degrees/)
+  await page.waitForTimeout(2500)
+  await shot('range-breach')
+  await page.getByRole('group', { name: 'Security version' }).getByRole('button', { name: 'V3' }).click()
+  await page.getByRole('button', { name: 'Attack the facility' }).click()
+  await expect(page.getByText(/^Stopped by HMAC-SHA256 check in the device firmware \(BAD_MAC\)\. Valve/)).toBeVisible()
+  await facility(/valve at 45 degrees/)
+  await shot('range-blocked')
+  await page.getByRole('button', { name: 'Back to the active device' }).click()
+  await facility(/valve at 0 degrees/)
+  await page.getByRole('button', { name: 'Compare V1, V2 and V3' }).click()
+  await expect(page.getByRole('region', { name: 'Result V1' }).getByText('Attack succeeded')).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Result V3' }).getByText('Attack stopped')).toBeVisible()
+  await shot('range-compare')
+})
+
+test('the guided demonstration runs, pauses, waits for the lockdown and resets', async () => {
+  test.setTimeout(180_000)
+  await page.getByRole('button', { name: 'Start demonstration' }).click()
+  await expect(page.getByRole('heading', { name: /A water distribution facility/ })).toBeVisible()
+  await page.getByRole('button', { name: 'Pause' }).click()
+  const next = page.getByRole('button', { name: 'Next' })
+  await next.click()
+  await next.click()
+  await next.click()
+  await expect(page.getByText('ANGLE 60: acknowledged by the virtual device.')).toBeVisible()
+  await facility(/valve at 60 degrees, homes supplied/)
+  await page.waitForTimeout(9500) // paused: longer than this step lasts
+  await expect(page.getByRole('heading', { name: /Normal operation/ })).toBeVisible()
+  await next.click()
+  await next.click()
+  await next.click()
+  await expect(page.getByText(/The device carried it out/)).toBeVisible()
+  await next.click()
+  await next.click()
+  await expect(page.getByText(/Stopped by HMAC-SHA256 check .* No hostile/)).toBeVisible()
+  await next.click()
+  await page.getByRole('button', { name: 'Continue' }).click()
+  await page.getByRole('button', { name: 'Emergency lockdown' }).last().click()
+  await facility(/valve at 0 degrees, supply interrupted/)
+  await expect(page.getByText('Cause:')).toBeVisible()
+  await expect(page.getByRole('heading', { name: /Authorised recovery/ })).toBeVisible()
+  await page.waitForTimeout(2500)
+  await shot('range-lockdown')
+  await page.getByRole('button', { name: 'Release lockdown' }).last().click()
+  await page.getByRole('dialog').getByLabel('Your password').fill(PASSWORD)
+  await page.getByRole('dialog').getByRole('button', { name: 'Release lockdown' }).click()
+  await expect(page.getByRole('heading', { name: /Supply restored/ })).toBeVisible()
+  await facility(/valve at 60 degrees, homes supplied/)
+  await page.getByRole('button', { name: 'Reset' }).click()
+  await expect(page.getByRole('button', { name: 'Start demonstration' })).toBeVisible()
+})
+
 test('threats, analytics, audit log and connection pages work', async () => {
   await go('Threat detection')
   await page.getByRole('button', { name: 'Acknowledge' }).first().click()
@@ -164,7 +247,7 @@ test('threats, analytics, audit log and connection pages work', async () => {
 
 test('every page fits a phone', async () => {
   await page.setViewportSize({ width: 390, height: 844 })
-  for (const name of ['Command center', 'Valve control', 'Digital twin', 'Hardware view', 'Attack simulation', 'Threat detection', 'Analytics', 'Audit log', 'Users', 'Connection']) {
+  for (const name of ['Command center', 'Valve control', 'Digital twin', 'Industrial Cyber Range', 'Hardware view', 'Attack simulation', 'Threat detection', 'Analytics', 'Audit log', 'Users', 'Connection']) {
     await go(name)
     await page.waitForTimeout(400)
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)

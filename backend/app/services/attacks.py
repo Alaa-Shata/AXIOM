@@ -37,7 +37,7 @@ class Bench:
     """One attack run: a device, the control path in front of it, and a record of every step."""
 
     def __init__(self, client: DeviceClient, version: int, source: str, reset: Callable[[], None] | None,
-                 rules: Callable[[], dict], aborted: Callable[[], bool]):
+                 rules: Callable[[], dict], aborted: Callable[[], bool], start: int = 0):
         self._aborted = aborted
         self.client, self.version, self.source, self.reset = client, version, source, reset
         self.steps: list[dict] = []
@@ -51,7 +51,7 @@ class Bench:
         self.control = ControlService(lambda command, _angle: client.command(command), lambda: version, self.audit, lambda: source)
         self.clock = time.time()
         self.auth = AuthService(self.db, self.audit, source, lambda: self.clock)
-        client.command("CLOSE")
+        client.command(f"ANGLE {start}")
 
     def angle(self) -> int | None:
         return self.client.command("STATUS").target
@@ -230,7 +230,7 @@ class AttackLab:
             raise AuthError(423, "Release the emergency lockdown first.")
 
     # ---- running ----
-    def run(self, attack_id: str, version: int, who: Principal, live: bool) -> dict:
+    def run(self, attack_id: str, version: int, who: Principal, live: bool, start: int = 0) -> dict:
         if live and not self.armed_for(who):
             raise AuthError(403, "Activate hardware tests first.")
         if live:
@@ -238,16 +238,17 @@ class AttackLab:
         if not self._busy.acquire(blocking=False):
             raise AuthError(409, "Another test is still running.")
         try:
-            return self._run(attack_id, version, who.username, live, announce=True)
+            return self._run(attack_id, version, who.username, live, announce=True, start=start)
         except TransportError as e:
             raise AuthError(503, f"The device stopped answering during the test ({e}).") from e
         finally:
             self._busy.release()
 
-    def _run(self, attack_id: str, version: int, actor: str, live: bool, announce: bool) -> dict:
+    def _run(self, attack_id: str, version: int, actor: str, live: bool, announce: bool, start: int = 0) -> dict:
         attack = ATTACKS[attack_id]
         if live:
             client, version, reset = self._devices.client, self._devices.version, None
+            start = 0  # tests on the physical valve always begin closed
         else:
             transport = VirtualTransport(version)
             client, reset = DeviceClient(transport), transport.device.reset
@@ -258,7 +259,7 @@ class AttackLab:
         source = "live-test" if live else "sandbox"
         # Hold the link: a status poll in the middle would disturb the recorded message order.
         with client.exclusive:
-            bench = Bench(client, version, source, reset, self._rules, self._locked if live else lambda: False)
+            bench = Bench(client, version, source, reset, self._rules, self._locked if live else lambda: False, start)
             try:
                 attack.run(bench)
             finally:

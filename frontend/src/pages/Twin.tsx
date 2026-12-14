@@ -5,6 +5,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { Button, Note, Panel } from '../components/ui'
 import { PositionReadout, ValveControls } from '../components/valve'
 import { rampStep, useIndicators } from '../lib/indicators'
+import { opening } from '../lib/plant'
 import { useStore } from '../lib/store'
 
 extend({ OrbitControls })
@@ -17,9 +18,6 @@ const LENGTH = 5.2 // visible pipe on each side of the valve
 const DROPS = 420
 const steel = { color: '#8296a8', metalness: 0.75, roughness: 0.35 }
 const dark = { color: '#263a4f', metalness: 0.6, roughness: 0.45 }
-
-/** Share of the pipe that a quarter-turn disc leaves open. An illustration, not hydraulics. */
-export const opening = (angle: number) => 1 - Math.cos((angle * Math.PI) / 180)
 
 /** The displayed angle, advanced every frame at a typical servo speed. */
 function useLiveAngle(target: number | null) {

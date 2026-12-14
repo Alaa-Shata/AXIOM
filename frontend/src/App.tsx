@@ -1,4 +1,4 @@
-import { Activity, BarChart3, Boxes, CircuitBoard, Crosshair, Gauge, KeyRound, LogOut, OctagonAlert, PlugZap, ScrollText, SlidersHorizontal, Unplug, Users as UsersIcon, type LucideIcon } from 'lucide-react'
+import { Activity, BarChart3, Boxes, CircuitBoard, Crosshair, Factory, Gauge, KeyRound, LogOut, OctagonAlert, PlugZap, ScrollText, SlidersHorizontal, Unplug, Users as UsersIcon, type LucideIcon } from 'lucide-react'
 import { AnimatePresence, motion, MotionConfig } from 'framer-motion'
 import { lazy, Suspense, useEffect, useState, type ComponentType, type FormEvent } from 'react'
 import { Button, Dialog, Field, Loading, Note, PasswordDialog, useAction } from './components/ui'
@@ -16,6 +16,7 @@ import Valve from './pages/Valve'
 
 // These two bring large libraries, so they load when first opened.
 const Twin = lazy(() => import('./pages/Twin'))
+const Range = lazy(() => import('./pages/Range'))
 const Analytics = lazy(() => import('./pages/Analytics'))
 
 const ALL: Role[] = ['admin', 'operator', 'guest']
@@ -24,6 +25,7 @@ const PAGES: { id: string; label: string; icon: LucideIcon; roles: Role[]; page:
   { id: 'command', label: 'Command center', icon: Gauge, roles: ALL, page: CommandCenter },
   { id: 'valve', label: 'Valve control', icon: SlidersHorizontal, roles: ALL, page: Valve },
   { id: 'twin', label: 'Digital twin', icon: Boxes, roles: ALL, page: Twin },
+  { id: 'range', label: 'Industrial Cyber Range', icon: Factory, roles: ALL, page: Range },
   { id: 'hardware', label: 'Hardware view', icon: CircuitBoard, roles: ALL, page: Hardware },
   { id: 'attacks', label: 'Attack simulation', icon: Crosshair, roles: STAFF, page: Attacks },
   { id: 'threats', label: 'Threat detection', icon: Activity, roles: ALL, page: Threats },

@@ -37,3 +37,17 @@ Browser (React)  ──HTTP, WebSocket──  Backend (FastAPI)  ──Transport
 
 `data/` (ignored by Git, readable by the current Windows user and administrators only): `cyberguard.sqlite3`, `audit.key`, `audit.head`,
 `device_keys.json`. Deleting the folder resets AXIOM. A V3 board then has to be erased and provisioned again.
+
+## Industrial Cyber Range
+
+A page on top of the existing services, without its own control path:
+
+- **Valve:** the same `POST /api/valve` as everywhere else. The 3D valve follows the angle the active device acknowledged
+  (`device.acknowledged` in the shared state), so Live mode moves the servo and the picture together.
+- **Water:** `frontend/src/lib/plant.ts` calculates flow, pressure and reservoir level from that angle. It is a teaching
+  formula with compressed time, shown as simulated. No hydraulic engine, no measurement.
+- **Attacks:** `POST /api/attacks/run` with `start_angle: 45`, always in the sandbox. The scene replays the returned steps;
+  the consequence is calculated from the valve movements the engine really accepted. A command or lockdown on the active
+  device ends the replay.
+- **Scene:** `frontend/src/components/facility.tsx`. All shapes and textures are made in code, so it works offline. On slow
+  graphics it lowers the resolution. With reduced motion set, the camera jumps and the beacons do not turn.

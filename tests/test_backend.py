@@ -328,6 +328,25 @@ def test_comparison_matches_what_each_version_really_stops(app, admin):
     assert admin.get("/api/analytics").json()["comparison"]["blocked"] == again["blocked"]
 
 
+def test_cyber_range_starts_every_version_from_the_same_position(app, admin):
+    valve(admin, "ANGLE 20")
+
+    def run(attack, version, start=45):
+        r = admin.post("/api/attacks/run", json={"attack": attack, "version": version, "start_angle": start})
+        assert r.status_code == 200, r.text
+        return r.json()
+
+    for attack in ("unauthorized", "brute_force", "privilege", "tampering", "replay", "out_of_range"):
+        runs = [run(attack, v) for v in (1, 2, 3)]
+        assert {r["steps"][0]["before"] for r in runs} == {45} and {r["source"] for r in runs} == {"sandbox"}
+        assert runs[2]["blocked"] and runs[2]["layers"]
+    assert run("privilege", 1)["steps"][-1]["after"] == 0  # V1 lets a guest interrupt the supply
+    assert run("tampering", 2)["steps"][0]["after"] == 90
+    for bad in (91, -1):
+        assert admin.post("/api/attacks/run", json={"attack": "replay", "start_angle": bad}).status_code == 422
+    assert admin.get("/api/state").json()["device"]["acknowledged"] == 20
+
+
 def test_sandbox_leaves_the_real_system_alone(app, admin):
     valve(admin, "ANGLE 30")
     run = admin.post("/api/attacks/run", json={"attack": "tampering", "version": 2}).json()

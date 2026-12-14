@@ -100,6 +100,7 @@ class AttackRun(Body):
     attack: str = Field(max_length=32)
     version: Version = 3
     live: bool = False
+    start_angle: int = Field(0, ge=0, le=90)  # where the sandbox valve stands before the attack
 
 
 class AuditFilter(Body):
@@ -357,7 +358,7 @@ def attack_routes(app: FastAPI) -> None:
     def attack_run(p: P, who: Tester, c: AttackRun):
         if c.attack not in ATTACKS:
             raise AuthError(404, "Unknown attack.")
-        return p.attacks.run(c.attack, c.version, who, c.live)
+        return p.attacks.run(c.attack, c.version, who, c.live, c.start_angle)
 
     @app.post("/api/attacks/arm")
     def arm(p: P, who: Admin, c: Confirm):
