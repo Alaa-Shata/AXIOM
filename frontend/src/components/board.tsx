@@ -30,8 +30,8 @@ const W = {
   buzzerPlus: `M${col(24)} 352V268`,
 }
 const COLORS: Record<keyof typeof W, string> = {
-  d7: '#39b77c', d8: '#d9484e', d6: '#d9b13b', d9: '#e08a3c', gnd: '#3b4a5a', psuPlus: '#d2353c', psuMinus: '#3b4a5a', bridge: '#3b4a5a',
-  servoSignal: '#e08a3c', servoPlus: '#d2353c', servoMinus: '#6b4a3a', greenGnd: '#3b4a5a', redGnd: '#3b4a5a', emitterGnd: '#3b4a5a',
+  d7: '#39b77c', d8: '#d9484e', d6: '#d9b13b', d9: '#e08a3c', gnd: '#4a3b31', psuPlus: '#d2353c', psuMinus: '#4a3b31', bridge: '#4a3b31',
+  servoSignal: '#e08a3c', servoPlus: '#d2353c', servoMinus: '#6b4a3a', greenGnd: '#4a3b31', redGnd: '#4a3b31', emitterGnd: '#4a3b31',
   collector: '#8a63c7', buzzerPlus: '#d2353c',
 }
 
@@ -46,6 +46,12 @@ const FLOW = {
   signal: `${W.d9}V352C${col(26)} 372 960 402 1012 402`,
   servo: `${W.psuPlus}H${col(28)}C980 262 966 418 1012 418`,
   servoBack: `M1012 434C950 434 950 290 ${col(27)} 284H${col(0)}C395 284 385 126 330 126`,
+}
+
+/** Where the line to the name plate starts. */
+const ANCHOR: Record<PartId, [number, number]> = {
+  uno: [300, 390], breadboard: [760, 250], psu: [250, 68], servo: [1077, 342], green: [col(6) + 8, 438], red: [col(13) + 8, 438], ledres: [col(11), 426],
+  buzzer: [col(22) + 8, 310], transistor: [col(20), 410], baseres: [col(18), 458], pulldown: [col(20) + 6, 500], diode: [col(22) + 8, 378], bulk: [col(5) + 8, 192], ceramic: [col(11) + 8, 216], wires: [pin(7) + 10, 340],
 }
 
 export interface BoardProps {
@@ -80,10 +86,10 @@ export function Board({ powered, light, angle, moving, selected, onSelect }: Boa
   return (
     <svg viewBox="30 40 1150 640" className="w-full min-w-[760px]" role="group" aria-label="Assembled AXIOM prototype. Choose a component to learn about it.">
       <defs>
-        <linearGradient id="uno" x2="0" y2="1"><stop stopColor="#12818a" /><stop offset="1" stopColor="#0a5f69" /></linearGradient>
+        <linearGradient id="uno" x2="0" y2="1"><stop stopColor="#1d6a68" /><stop offset="1" stopColor="#104745" /></linearGradient>
         <linearGradient id="metal" x2="0" y2="1"><stop stopColor="#dde5ec" /><stop offset=".5" stopColor="#97a5b2" /><stop offset="1" stopColor="#6f7e8c" /></linearGradient>
         <linearGradient id="can" x2="1"><stop stopColor="#17243a" /><stop offset=".4" stopColor="#3b5580" /><stop offset="1" stopColor="#121c2e" /></linearGradient>
-        <linearGradient id="servo" x2="0" y2="1"><stop stopColor="#2f6fc4" /><stop offset="1" stopColor="#1c4580" /></linearGradient>
+        <linearGradient id="servo" x2="0" y2="1"><stop stopColor="#3b5f86" /><stop offset="1" stopColor="#22384f" /></linearGradient>
         <radialGradient id="plastic"><stop stopColor="#3a4450" /><stop offset="1" stopColor="#12171d" /></radialGradient>
         {([['green', '#3dffa8', '#1e7a50'], ['red', '#ff5c61', '#85262a']] as const).map(([n, on, off]) => (
           <g key={n}>
@@ -92,28 +98,28 @@ export function Board({ powered, light, angle, moving, selected, onSelect }: Boa
             <radialGradient id={`${n}-glow`}><stop stopColor={on} stopOpacity=".65" /><stop offset="1" stopColor={on} stopOpacity="0" /></radialGradient>
           </g>
         ))}
-        <pattern id="holes" x={col(0) - 8} y="312" width="16" height="16" patternUnits="userSpaceOnUse"><rect x="6" y="6" width="4" height="4" rx="1" fill="#5b6570" /></pattern>
-        <pattern id="railholes" x={col(0) - 8} y="260" width="16" height="16" patternUnits="userSpaceOnUse"><rect x="6" y="6" width="4" height="4" rx="1" fill="#5b6570" /></pattern>
+        <pattern id="holes" x={col(0) - 8} y="312" width="16" height="16" patternUnits="userSpaceOnUse"><rect x="6" y="6" width="4" height="4" rx="1" fill="#6b5c49" /></pattern>
+        <pattern id="railholes" x={col(0) - 8} y="260" width="16" height="16" patternUnits="userSpaceOnUse"><rect x="6" y="6" width="4" height="4" rx="1" fill="#6b5c49" /></pattern>
       </defs>
 
       {part('breadboard', <>
-        <rect x="448" y="248" width="500" height="312" rx="7" fill="#dfe3e4" stroke="#f5f7f7" strokeWidth="2" />
+        <rect x="448" y="248" width="500" height="312" rx="7" fill="#dccfb8" stroke="#f0e6d2" strokeWidth="2" />
         <path d="M456 259h484M456 549h484" stroke="#cf4047" strokeWidth="1.5" /><path d="M456 293h484M456 511h484" stroke="#3567a8" strokeWidth="1.5" />
-        <rect x="448" y="396" width="500" height="8" fill="#c3c9cb" />
+        <rect x="448" y="396" width="500" height="8" fill="#bfb097" />
         <rect x={col(0) - 8} y="260" width="480" height="32" fill="url(#railholes)" /><rect x={col(0) - 8} y="516" width="480" height="32" fill="url(#railholes)" transform="translate(0 -2)" />
         <rect x={col(0) - 8} y="312" width="480" height="80" fill="url(#holes)" /><rect x={col(0) - 8} y="408" width="480" height="80" fill="url(#holes)" />
       </>)}
 
       {part('psu', <>
-        <rect x="70" y="66" width="260" height="104" rx="8" fill="#1a222c" stroke="#4d6982" strokeWidth="2" />
-        <path d="M88 82v72M100 82v72M112 82v72" stroke="#0a0f15" strokeWidth="5" />
-        <text x="140" y="108" fontSize="25" fontWeight="600" fill="#dce8f2">5 V ⎓ 2 A</text><text x="140" y="134" fontSize="15" fill="#8ba3b8">External supply</text>
-        <circle cx="303" cy="150" r="5" fill={powered ? '#3dffa8' : '#33424f'} />
-        <path d="M324 106h12" stroke="#d2353c" strokeWidth="8" /><path d="M324 126h12" stroke="#3b4a5a" strokeWidth="8" />
+        <rect x="70" y="66" width="260" height="104" rx="8" fill="#241b16" stroke="#7a5a43" strokeWidth="2" />
+        <path d="M88 82v72M100 82v72M112 82v72" stroke="#0d0a08" strokeWidth="5" />
+        <text x="140" y="108" fontSize="25" fontWeight="600" fill="#e8d9bf">5 V ⎓ 2 A</text><text x="140" y="134" fontSize="15" fill="#b3a189">External supply</text>
+        <circle cx="303" cy="150" r="5" fill={powered ? '#3dffa8' : '#3d2b20'} />
+        <path d="M324 106h12" stroke="#d2353c" strokeWidth="8" /><path d="M324 126h12" stroke="#4a3b31" strokeWidth="8" />
       </>)}
 
       {part('uno', <>
-        <path d="M60 386h340l18 18v200l-18 24H60z" fill="url(#uno)" stroke="#2aa5ad" strokeWidth="2" />
+        <path d="M60 386h340l18 18v200l-18 24H60z" fill="url(#uno)" stroke="#3d8f89" strokeWidth="2" />
         <rect x="34" y="420" width="74" height="60" rx="3" fill="url(#metal)" /><rect x="40" y="556" width="62" height="50" rx="3" fill="#10161c" />
         <rect x="143" y="394" width="125" height="16" rx="2" fill="#11171d" /><rect x="273" y="394" width="120" height="16" rx="2" fill="#11171d" />
         <rect x="193" y="604" width="110" height="16" rx="2" fill="#11171d" /><rect x="313" y="604" width="84" height="16" rx="2" fill="#11171d" />
@@ -126,35 +132,35 @@ export function Board({ powered, light, angle, moving, selected, onSelect }: Boa
       </>)}
 
       {part('servo', <>
-        <rect x="990" y="352" width="26" height="152" rx="3" fill="#1c4580" /><rect x="1012" y="340" width="130" height="176" rx="6" fill="url(#servo)" stroke="#5c96e0" strokeWidth="2" />
+        <rect x="990" y="352" width="26" height="152" rx="3" fill="#22384f" /><rect x="1012" y="340" width="130" height="176" rx="6" fill="url(#servo)" stroke="#7d9fc0" strokeWidth="2" />
         <rect x="1010" y="394" width="10" height="48" fill="#0c1a2c" />
-        <text x="1077" y="500" textAnchor="middle" fontSize="15" fill="#d5e4f7">SERVO</text>
-        <circle cx="1077" cy="410" r="35" fill="#163a6b" stroke="#5c96e0" />
-        <path d="M1077 358A52 52 0 0 1 1129 410" fill="none" stroke="#9cc6ff" strokeWidth="2" strokeDasharray="3 5" />
+        <text x="1077" y="500" textAnchor="middle" fontSize="15" fill="#e8d9bf">SERVO</text>
+        <circle cx="1077" cy="410" r="35" fill="#1b2e42" stroke="#7d9fc0" />
+        <path d="M1077 358A52 52 0 0 1 1129 410" fill="none" stroke="#e0b868" strokeWidth="2" strokeDasharray="3 5" />
         <g transform={`rotate(${angle ?? 0} 1077 410)`} opacity={angle === null ? 0.35 : 1}>
           <path d="M1067 410 1072 356a5 5 0 0 1 10 0L1087 410 1082 438a5 5 0 0 1-10 0z" fill="#f1f4f6" stroke="#9aa7b3" />
-          {[366, 380, 432].map((y) => <circle key={y} cx="1077" cy={y} r="2" fill="#5b6570" />)}
+          {[366, 380, 432].map((y) => <circle key={y} cx="1077" cy={y} r="2" fill="#6b5c49" />)}
         </g>
         <circle cx="1077" cy="410" r="7" fill="url(#metal)" />
-        <text x="1077" y="545" textAnchor="middle" fontSize="20" fill="#dce8f2" className="num">{angle === null ? 'unknown' : `${Math.round(angle)}°`}</text>
+        <text x="1077" y="545" textAnchor="middle" fontSize="20" fill="#e8d9bf" className="num">{angle === null ? 'unknown' : `${Math.round(angle)}°`}</text>
       </>)}
 
       {part('wires', (Object.keys(W) as (keyof typeof W)[]).map((k) => (
         <g key={k} fill="none" strokeLinecap="round">
           <path d={W[k]} stroke="transparent" strokeWidth="14" />
-          <path d={W[k]} stroke="#05090e" strokeWidth="6.5" opacity=".55" />
+          <path d={W[k]} stroke="#0a0706" strokeWidth="6.5" opacity=".55" />
           <path d={W[k]} stroke={COLORS[k]} strokeWidth="4.5" style={{ filter: active[k] ? 'brightness(1.5)' : undefined, transition: 'filter .12s' }} />
         </g>
       )))}
 
       {part('bulk', <>
         <path d={`M${col(5)} 268V240M${col(6)} 284V240`} stroke="#b9c3cb" strokeWidth="2" />
-        <rect x={col(5) - 9} y="192" width="34" height="56" rx="5" fill="url(#can)" /><path d={`M${col(6) + 2} 194v52`} stroke="#c9d5e2" strokeWidth="5" opacity=".75" />
-        <text x={col(5) + 8} y="184" textAnchor="middle" fontSize="13" fill="#8ba3b8">470 µF</text>
+        <rect x={col(5) - 9} y="192" width="34" height="56" rx="5" fill="url(#can)" /><path d={`M${col(6) + 2} 194v52`} stroke="#d8c9b0" strokeWidth="5" opacity=".75" />
+        <text x={col(5) + 8} y="184" textAnchor="middle" fontSize="13" fill="#b3a189">470 µF</text>
       </>)}
       {part('ceramic', <>
         <path d={`M${col(11)} 268V238M${col(12)} 284V238`} stroke="#b9c3cb" strokeWidth="2" /><ellipse cx={col(11) + 8} cy="229" rx="17" ry="13" fill="#d48a35" />
-        <text x={col(11) + 8} y="208" textAnchor="middle" fontSize="13" fill="#8ba3b8">100 nF</text>
+        <text x={col(11) + 8} y="208" textAnchor="middle" fontSize="13" fill="#b3a189">100 nF</text>
       </>)}
 
       {part('ledres', <>
@@ -168,18 +174,20 @@ export function Board({ powered, light, angle, moving, selected, onSelect }: Boa
 
       {part('transistor', <>
         <path d={`M${col(19)} 448V432M${col(20)} 448V432M${col(21)} 432V426`} stroke="#b9c3cb" strokeWidth="2.5" />
-        <path d={`M${col(19) - 8} 434a24 24 0 0 1 48 0z`} fill="url(#plastic)" stroke={light.buzzer ? '#f0a92e' : '#59636d'} strokeWidth="1.5" />
-        <text x={col(20)} y="429" textAnchor="middle" fontSize="9.5" fill="#c9d5e2">2N2222A</text>
-        <text x={col(19)} y="443" textAnchor="middle" fontSize="9" fill="#3b4a5a">E  B  C</text>
+        <path d={`M${col(19) - 8} 434a24 24 0 0 1 48 0z`} fill="url(#plastic)" stroke={light.buzzer ? '#e59a4f' : '#6b5a4b'} strokeWidth="1.5" />
+        <text x={col(20)} y="429" textAnchor="middle" fontSize="9.5" fill="#d8c9b0">2N2222A</text>
+        <text x={col(19)} y="443" textAnchor="middle" fontSize="9" fill="#4a3b31">E  B  C</text>
       </>)}
       {part('diode', <>
         <path d={`M${col(21)} 384H${col(24)}`} stroke="#b9c3cb" strokeWidth="2" /><rect x={col(21) + 9} y="378" width="30" height="12" rx="2" fill="#15191d" /><rect x={col(24) - 16} y="378" width="4" height="12" fill="#dfe5ea" />
       </>)}
       {part('buzzer', <>
-        {light.buzzer && [0, 0.18, 0.36].map((d) => <circle key={d} cx={col(22) + 8} cy="338" r="40" fill="none" stroke="#f0a92e" strokeWidth="2.5" className="ring" style={{ animationDelay: `${d}s` }} />)}
-        <g className={light.buzzer ? 'shake' : ''}><circle cx={col(22) + 8} cy="338" r="29" fill="url(#plastic)" stroke="#59636d" strokeWidth="2" /><circle cx={col(22) + 8} cy="338" r="6" fill="#05080b" />
-          <text x={col(22) + 26} y="324" textAnchor="middle" fontSize="13" fill="#c9d5e2">+</text></g>
+        {light.buzzer && [0, 0.18, 0.36].map((d) => <circle key={d} cx={col(22) + 8} cy="338" r="40" fill="none" stroke="#e59a4f" strokeWidth="2.5" className="ring" style={{ animationDelay: `${d}s` }} />)}
+        <g className={light.buzzer ? 'shake' : ''}><circle cx={col(22) + 8} cy="338" r="29" fill="url(#plastic)" stroke="#6b5a4b" strokeWidth="2" /><circle cx={col(22) + 8} cy="338" r="6" fill="#05080b" />
+          <text x={col(22) + 26} y="324" textAnchor="middle" fontSize="13" fill="#d8c9b0">+</text></g>
       </>)}
+
+      {selected && <Leader to={ANCHOR[selected]} name={PART_NAMES[selected]} />}
 
       {/* moving charge, above everything and never in the way of the pointer */}
       <g pointerEvents="none">
@@ -188,11 +196,25 @@ export function Board({ powered, light, angle, moving, selected, onSelect }: Boa
         {light.buzzer && <><Flow d={FLOW.base} color="#ffe9b0" slow /><Flow d={FLOW.buzzer} color="#ffd98a" /></>}
         {moving && <><Flow d={FLOW.signal} color="#ffd2a8" slow /><Flow d={FLOW.servo} color="#ffc0c2" /><Flow d={FLOW.servoBack} color="#c7d6e4" /></>}
       </g>
-      <g fontSize="13" fill="#8ba3b8" pointerEvents="none">
-        <text x={pin(9) - 8} y="372" textAnchor="end" fill="#e8a66b">D9</text>
+      <g fontSize="13" fill="#b3a189" pointerEvents="none">
+        <text x={pin(9) - 4} y="322" textAnchor="end" fill="#e59a4f">D9</text>
         <text x="448" y="584">LED pins D7 and D8, buzzer pin D6, servo pin D9, common ground</text>
       </g>
     </svg>
+  )
+}
+
+/** Ties the chosen part to its name above the bench. */
+function Leader({ to: [x, y], name }: { to: [number, number]; name: string }) {
+  const width = name.length * 10.5 + 36
+  const left = Math.min(1180 - width - 8, Math.max(350, x - width / 2))
+  return (
+    <g pointerEvents="none" key={name}>
+      <path d={`M${Math.min(left + width - 14, Math.max(left + 14, x))} 92V${Math.max(96, Math.min(y, 120))}L${x} ${y}`} fill="none" stroke="#e0b868" strokeWidth="1.5" />
+      <circle cx={x} cy={y} r="4.5" fill="#14100e" stroke="#e0b868" strokeWidth="2" />
+      <rect x={left} y="52" width={width} height="40" rx="2" fill="#14100e" stroke="#c49a4a" strokeWidth="1.5" />
+      <text x={left + width / 2} y="78" textAnchor="middle" fontSize="19" fontWeight="500" fill="#e8d9bf">{name}</text>
+    </g>
   )
 }
 
@@ -217,7 +239,7 @@ const Led = ({ x, name, on, pin: label }: { x: number; name: 'green' | 'red'; on
     <path d={`M${x - 8} 448V466M${x + 8} 448V480`} stroke="#b9c3cb" strokeWidth="2" />
     {on && <circle cx={x} cy="452" r="62" fill={`url(#${name}-glow)`} pointerEvents="none" />}
     <circle cx={x} cy="452" r="14" fill={`url(#${name}-${on ? 'on' : 'off'})`} stroke="#ffffff55" />
-    <text x={x + 19} y="502" fontSize="11" fill="#3b4a5a">{label}</text>
+    <text x={x + 19} y="502" fontSize="11" fill="#4a3b31">{label}</text>
   </>
 )
 

@@ -12,6 +12,8 @@
   "dependencies": {
     "@fontsource/barlow": "^5",
     "@fontsource/barlow-condensed": "^5",
+    "@fontsource/grenze": "^5.3.1",
+    "@fontsource/grenze-gotisch": "^5.3.1",
     "@fontsource/ibm-plex-mono": "^5",
     "@react-three/fiber": "^9.8.2",
     "framer-motion": "^15.0.2",

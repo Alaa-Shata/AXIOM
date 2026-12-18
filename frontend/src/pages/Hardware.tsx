@@ -1,3 +1,4 @@
+import { motion } from 'framer-motion'
 import { useState } from 'react'
 import { Board, PART_NAMES, type PartId } from '../components/board'
 import { BuzzerInside, LedInside, ServoInside, TransistorInside } from '../components/cutaways'
@@ -42,27 +43,32 @@ export default function Hardware() {
   }[selected as string]
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-7">
       {!connected && <Note tone="warn">No device is connected, so the board is shown at rest and the valve position is unknown.</Note>}
-      <Panel title={device.mode === 'live' ? 'Prototype, following the real device' : 'Prototype, following the virtual device'}>
-        <div className="relative overflow-x-auto"><Board powered={connected} light={light} angle={angle} moving={moving} selected={selected} onSelect={setSelected} /></div>
-        <p className="mt-2 text-[0.9rem] text-dim">
-          The picture follows what the device acknowledged. LEDs, sound, motion and current are shown as the firmware should drive them. They are not measurements, and the moving dots explain the path of the current, not its size.
+      <section className="rounded-[3px] border border-line bg-[radial-gradient(60%_80%_at_52%_46%,#33241c,#1c1613)]">
+        <h2 className="sr-only">{device.mode === 'live' ? 'Prototype, following the real device' : 'Prototype, following the virtual device'}</h2>
+        <div className="relative overflow-x-auto px-2 pt-2" tabIndex={0} role="region" aria-label="Drawing of the prototype"><div className="mx-auto max-w-[84rem]"><Board powered={connected} light={light} angle={angle} moving={moving} selected={selected} onSelect={setSelected} /></div></div>
+        <p className="border-t border-line px-5 py-3 text-dim">
+          <span className="text-bone">{device.mode === 'live' ? 'Following the real device.' : 'Following the virtual device.'}</span> LEDs, sound, motion and current are shown as the firmware should drive them. They are not measurements, and the moving dots explain the path of the current, not its size.
         </p>
-      </Panel>
-      <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-[1.5fr_1fr]">
-        <Panel title={PART_NAMES[selected]} aside={
-          <select aria-label="Choose a component" className="field w-auto! py-1!" value={selected} onChange={(e) => setSelected(e.target.value as PartId)}>
+      </section>
+      <div className="grid gap-7 xl:grid-cols-[1fr_24rem]">
+        <Panel kind="open" title={PART_NAMES[selected]} aside={
+          <select aria-label="Choose a component" className="field w-auto!" value={selected} onChange={(e) => setSelected(e.target.value as PartId)}>
             {(Object.keys(PART_NAMES) as PartId[]).map((id) => <option key={id} value={id}>{PART_NAMES[id]}</option>)}
           </select>}>
-          <div className={inside ? 'grid gap-5 md:grid-cols-2' : ''}>
-            {inside && <div>{inside}<p className="mt-1 text-[0.85rem] text-dim">Simplified view of the inside.</p></div>}
-            <dl className="space-y-3">
-              {([['What it does', about.what], ['Its job here', about.here], ['Wiring', about.wiring]] as const).map(([k, v]) => <div key={k}><dt className="text-[0.9rem] text-dim">{k}</dt><dd>{v}</dd></div>)}
-            </dl>
-          </div>
+          <motion.div key={selected} initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+            className={inside ? 'grid gap-8 md:grid-cols-[1.1fr_1fr]' : 'max-w-[70ch]'}>
+            {inside && <figure>{inside}<figcaption className="mt-2 text-dim">Simplified view of the inside.</figcaption></figure>}
+            <div>
+              <p className="font-head text-[1.5rem] leading-snug">{about.what}</p>
+              <dl className="mt-5">
+                {([['Its job here', about.here], ['Wiring', about.wiring]] as const).map(([k, v]) => <div key={k} className="border-t border-line py-3"><dt className="text-dim">{k}</dt><dd>{v}</dd></div>)}
+              </dl>
+            </div>
+          </motion.div>
         </Panel>
-        <Panel title="Try it"><ValveControls /><div className="mt-4 border-t border-line pt-2"><PositionReadout /></div></Panel>
+        <Panel title="Try it"><ValveControls /><div className="mt-5"><PositionReadout /></div></Panel>
       </div>
     </div>
   )

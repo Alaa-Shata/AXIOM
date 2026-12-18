@@ -1,9 +1,10 @@
+import { motion } from 'framer-motion'
 import { Maximize, Pause, Play, RotateCcw, SkipForward } from 'lucide-react'
 import { Component, useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { LockdownButton } from '../App'
 import { categoryName } from '../components/events'
 import Facility, { type Signal, type Sim, type Tone, type ViewId } from '../components/facility'
-import { Button, Empty, Note, Outcome, Panel, time, useAction, useLoad } from '../components/ui'
+import { Button, Empty, Keys, Note, Outcome, Panel, time, useAction, useLoad } from '../components/ui'
 import { ValveControls } from '../components/valve'
 import { api, message, sendCommand } from '../lib/api'
 import { rampStep, useIndicators } from '../lib/indicators'
@@ -188,74 +189,96 @@ export default function Range() {
   const [title, text] = current ? [current.title, current.text] : VIEW_INFO[view]
 
   return (
-    <div className="space-y-4">
-      <div className="grid gap-4 xl:grid-cols-[1fr_21rem]">
-        <div ref={stage} className="flex min-w-0 scroll-mt-20 flex-col overflow-hidden rounded-[4px] border border-line bg-abyss">
-          <nav aria-label="Camera" className="flex gap-1 overflow-x-auto border-b border-line bg-panel p-2">
-            {(Object.keys(VIEW_INFO) as ViewId[]).map((v) => (
-              <button key={v} aria-pressed={view === v} onClick={() => look(v)}
-                className="shrink-0 rounded-[3px] px-2.5 py-1 text-[0.92rem] capitalize text-dim hover:bg-raised hover:text-ink aria-pressed:bg-raised aria-pressed:text-cyan">{v}</button>
-            ))}
-            <button onClick={() => (document.fullscreenElement ? document.exitFullscreen() : stage.current?.requestFullscreen())} className="ml-auto flex shrink-0 items-center gap-1.5 rounded-[3px] px-2.5 py-1 text-[0.92rem] text-dim hover:bg-raised hover:text-ink"><Maximize size={15} aria-hidden />Full screen</button>
-          </nav>
-          <div className="relative h-[min(60vh,40rem)] min-h-80 flex-1">
+    <div className="space-y-11">
+      <div className="grid gap-7 2xl:grid-cols-[1fr_24rem]">
+        <div ref={stage} className={`flex min-w-0 scroll-mt-20 flex-col overflow-hidden rounded-[3px] border bg-smoke transition-colors duration-500 ${tone === 'breach' || tone === 'lockdown' ? 'border-bad' : tone === 'blocked' ? 'border-warn' : 'border-edge'}`}>
+          <div className="relative h-[min(68vh,46rem)] min-h-[26rem] flex-1">
             <div className="absolute inset-0 touch-none" role="img" aria-label={`Water facility, ${target === null ? 'valve position unknown' : `valve at ${target} degrees`}, ${supply}`}>
               <Guard>
                 <Facility sim={sim} view={view} round={round} drift={playing} tone={tone} known={target !== null} signal={signal} onView={look}
                   green={replay ? replay.done && !!step?.accepted : light.green} red={replay ? refused : light.red} />
               </Guard>
             </div>
-            <div className="pointer-events-none absolute inset-x-3 top-3 flex flex-col items-start gap-2">
+            {/* the picture sinks into the caption below it */}
+            <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-[linear-gradient(0deg,#14100e,#14100e00)]" />
+            <div className="pointer-events-none absolute inset-x-4 top-4 flex flex-col items-start gap-2 xl:flex-row">
               <StageStatus replay={replay} snapshot={snapshot!} onLeave={() => setReplay(null)} />
             </div>
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-line bg-panel px-4 py-3">
-            <div className="min-h-[5.2rem] min-w-0 max-w-3xl flex-1 basis-72" aria-live="polite">
-              <h2 className="text-2xl leading-tight">{title}{tour && <span className="num ml-2 text-[0.85rem] font-normal text-dim">{tour.i + 1}/{TOUR.length}</span>}</h2>
-              <p className="text-dim">{text}</p>
-              {tour?.note && <p>{tour.note}</p>}
+          <div className="relative -mt-14 px-5 pb-5 sm:px-7">
+            <nav aria-label="Camera" className="mb-5 flex gap-1 overflow-x-auto">
+              {(Object.keys(VIEW_INFO) as ViewId[]).map((v) => (
+                <button key={v} aria-pressed={view === v} onClick={() => look(v)}
+                  className="min-h-10 shrink-0 border-b-2 border-edge bg-smoke/70 px-3.5 capitalize text-dim transition-colors hover:text-bone aria-pressed:border-gilt aria-pressed:bg-raised aria-pressed:text-bone">{v}</button>
+              ))}
+              <button onClick={() => (document.fullscreenElement ? document.exitFullscreen() : stage.current?.requestFullscreen())} className="ml-auto flex min-h-10 shrink-0 items-center gap-2 bg-smoke/70 px-3 text-dim hover:text-bone"><Maximize size={16} aria-hidden />Full screen</button>
+            </nav>
+            <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
+              <div className="min-h-[7.5rem] min-w-0 max-w-[46rem] flex-1 basis-80" aria-live="polite">
+                <motion.div key={title} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}>
+                  <h2 className="text-[clamp(1.8rem,3vw,2.6rem)]">{title}</h2>
+                  <p className="mt-2 text-[1.08rem] text-[#d3c2a6]">{text}</p>
+                </motion.div>
+                {tour?.note && <p className="mt-2 border-l-[3px] border-gold pl-3">{tour.note}</p>}
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                {current?.until && user?.role !== 'guest' && <LockdownButton />}
+                {tour
+                  ? <>
+                      <Button tone="primary" className="min-w-32" onClick={() => setPlaying(!playing)}>{playing ? <><Pause size={17} aria-hidden />Pause</> : <><Play size={17} aria-hidden />Continue</>}</Button>
+                      <Button onClick={() => goTo(tour.i + 1)} disabled={tour.busy}><SkipForward size={17} aria-hidden />Next</Button>
+                      <Button onClick={reset}><RotateCcw size={17} aria-hidden />Reset</Button>
+                    </>
+                  : user?.role !== 'guest' && <Button tone="primary" className="min-h-12 px-6 text-[1.05rem]" onClick={() => { setPlaying(true); void goTo(0) }}><Play size={18} aria-hidden />Start demonstration</Button>}
+              </div>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-              {current?.until && user?.role !== 'guest' && <LockdownButton />}
-              {tour
-                ? <>
-                    <Button tone="primary" onClick={() => setPlaying(!playing)}>{playing ? <><Pause size={16} aria-hidden />Pause</> : <><Play size={16} aria-hidden />Continue</>}</Button>
-                    <Button onClick={() => goTo(tour.i + 1)} disabled={tour.busy}><SkipForward size={16} aria-hidden />Next</Button>
-                    <Button onClick={reset}><RotateCcw size={16} aria-hidden />Reset</Button>
-                  </>
-                : user?.role !== 'guest' && <Button tone="primary" onClick={() => { setPlaying(true); void goTo(0) }}><Play size={16} aria-hidden />Start demonstration</Button>}
-            </div>
-            {!tour && user?.role !== 'guest' && device.mode === 'live' && <p className="w-full text-[0.9rem] text-warn">Live hardware: the demonstration sends ANGLE 60 twice, so the real servo will move. Its attacks stay in the sandbox.</p>}
+            {tour && <Progress at={tour.i} running={playing && !tour.busy && !waiting} waiting={waiting} />}
+            {!tour && user?.role !== 'guest' && device.mode === 'live' && <p className="mt-3 text-warn">Live hardware: the demonstration sends ANGLE 60 twice, so the real servo will move. Its attacks stay in the sandbox.</p>}
           </div>
         </div>
         <Monitoring sim={sim} target={target} replay={replay} />
       </div>
-      <div className="grid items-start gap-4 xl:grid-cols-[21rem_1fr]">
+      <div className="grid items-start gap-x-10 gap-y-9 xl:grid-cols-[23rem_1fr]">
         <Panel title="Valve control">
           <ValveControls />
-          <p className="mt-4 border-t border-line pt-3 text-[0.9rem] text-dim">
+          <p className="mt-5 border-t border-line pt-4 text-dim">
             {device.mode === 'live' ? 'Accepted commands move the real servo.' : 'Simulation mode: accepted commands move the virtual device.'} They take the same secured path as on every other page.
           </p>
         </Panel>
         {user?.role === 'guest'
-          ? <Panel title="Cyberattack scenarios"><Empty>Guests can watch the facility. Attack scenarios need an operator or administrator.</Empty></Panel>
+          ? <Panel title="Cyberattack scenarios" kind="open"><Empty>Guests can watch the facility. Attack scenarios need an operator or administrator.</Empty></Panel>
           : <Scenarios onReplay={replayRun} />}
       </div>
     </div>
   )
 }
 
+/** Where the demonstration is. The current part fills while its time runs and starts again after a pause, as the step itself does. */
+const Progress = ({ at, running, waiting }: { at: number; running: boolean; waiting: boolean }) => (
+  <div className="mt-6">
+    <div role="progressbar" aria-label="Progress of the demonstration" aria-valuemin={1} aria-valuemax={TOUR.length} aria-valuenow={at + 1} aria-valuetext={`Step ${at + 1} of ${TOUR.length}: ${TOUR[at].title}`} className="flex gap-1">
+      {TOUR.map((s, i) => (
+        <span key={s.title} title={s.title} className="h-1.5 flex-1 overflow-hidden bg-line">
+          {i < at && <span className="block h-full bg-gold" />}
+          {i === at && <span key={`${at}${running}`} className={`block h-full origin-left ${waiting ? 'bg-bad' : 'bg-gilt'}`} style={running ? { animation: `fill ${s.seconds}s linear both` } : undefined} />}
+        </span>
+      ))}
+    </div>
+    <p className="mt-2 flex justify-between text-dim"><span>Step <span className="num text-bone">{at + 1}</span> of <span className="num">{TOUR.length}</span></span><span>{waiting ? 'Waiting for a person' : running ? 'Playing' : 'Paused'}</span></p>
+  </div>
+)
+
 /** Says at all times whether the picture shows the active device or the sandbox. */
 function StageStatus({ replay, snapshot, onLeave }: { replay: Replay | null; snapshot: Snapshot; onLeave: () => void }) {
   const { device, lockdown } = snapshot
   if (replay) {
     const s = replay.run.steps[replay.i]
-    const tone = !replay.done ? 'border-[#35536f]' : s.accepted ? (s.hostile ? 'border-bad bg-[#3a1015]/95' : 'border-ok/60') : 'border-warn'
+    const tone = !replay.done ? 'border-edge bg-smoke/92' : s.accepted ? (s.hostile ? 'border-bad bg-breach/95' : 'border-ok bg-smoke/92') : 'border-warn bg-smoke/92'
     return (
-      <div role="status" className={`pointer-events-auto max-w-md rounded-[3px] border bg-abyss/92 px-3 py-2 ${tone}`}>
-        <p className="flex flex-wrap items-center gap-x-3 font-medium">Sandbox, V{replay.run.version}: {replay.run.title}<button className="text-[0.9rem] font-normal text-cyan underline" onClick={onLeave}>Back to the active device</button></p>
-        <p className="num mt-0.5 break-all text-[0.85rem]">{s.sent}</p>
-        <p className="mt-0.5 text-[0.92rem]">
+      <div role="status" className={`pointer-events-auto max-w-lg border-l-[3px] px-4 py-3 transition-colors duration-300 ${tone}`}>
+        <p className="flex flex-wrap items-center gap-x-3 text-[1.05rem] font-medium">Sandbox, V{replay.run.version}: {replay.run.title}<button className="font-normal text-gilt underline underline-offset-4" onClick={onLeave}>Back to the active device</button></p>
+        <p className="code mt-1 [overflow-wrap:anywhere] text-gilt">{s.sent}</p>
+        <p className="mt-1">
           {!replay.done ? <span className="text-dim">On its way…</span>
             : s.accepted ? <span className={s.hostile ? 'text-bad' : 'text-ok'}>{s.hostile ? 'Attack carried out by the device.' : 'Normal command carried out.'} {s.effect}.</span>
               : <span className="text-warn">Stopped by {mechanism(s)}. {s.effect}.</span>}
@@ -265,14 +288,15 @@ function StageStatus({ replay, snapshot, onLeave }: { replay: Replay | null; sna
   }
   return (
     <>
-      <p className="rounded-[3px] border border-[#35536f] bg-abyss/90 px-2.5 py-1 text-[0.9rem]">
-        {device.mode === 'live' ? <span className="text-warn">Live hardware</span> : <span className="text-cyan">Simulation</span>}
+      <p className="shrink-0 border-l-[3px] border-gold bg-smoke/88 px-3 py-1.5 max-sm:shrink">
+        {device.mode === 'live' ? <span className="text-warn">Live hardware</span> : <span className="text-gilt">Simulation</span>}
         <span className="text-dim">{device.status === 'connected' ? (device.mode === 'live' ? ': angle acknowledged by the Arduino' : ': angle acknowledged by the virtual device') : `: ${device.error || 'no device connected'}`}</span>
       </p>
       {lockdown.active && (
-        <p role="status" className="max-w-md rounded-[3px] border border-bad bg-[#3a1015]/95 px-3 py-2">
-          <strong className="font-head text-xl">Emergency lockdown</strong><br />
-          Cause: {lockdown.reason}. Started by {lockdown.actor}{lockdown.since && ` at ${time(lockdown.since)}`}. Commands are blocked until an administrator releases it.
+        <p role="status" className="max-w-lg border-l-[3px] border-bad bg-breach/95 px-4 py-2 xl:max-w-none xl:flex-1">
+          <strong className="block font-head text-[1.45rem] font-semibold leading-tight">Emergency lockdown</strong>
+          {/* on a phone the banner above the page says the same, and the facility stays visible */}
+          <span className="max-sm:hidden">Cause: {lockdown.reason}. Started by {lockdown.actor}{lockdown.since && ` at ${time(lockdown.since)}`}. Commands are blocked until an administrator releases it.</span>
         </p>
       )}
     </>
@@ -301,27 +325,31 @@ function Monitoring({ sim, target, replay }: { sim: RefObject<Sim>; target: numb
     ['Lockdown', lockdown.active ? 'Active' : 'Not active', lockdown.active ? 'text-bad' : 'text-ok'],
   ]
   return (
-    <Panel title="Monitoring">
-      <div className="flex items-baseline justify-between">
-        <span>Valve target<span className="block text-[0.85rem] text-dim">{replay ? 'sandbox device' : device.mode === 'live' ? 'acknowledged by the Arduino' : 'acknowledged by the virtual device'}</span></span>
-        <span className="num text-3xl">{target === null ? '–' : `${target}°`}</span>
+    <Panel title="Monitoring" className="max-2xl:[&_.process]:mt-0">
+      <div className="grid gap-x-8 gap-y-5 max-2xl:lg:grid-cols-2">
+      <div>
+      <div className="flex items-center justify-between">
+        <span>Valve target<span className="block text-dim">{replay ? 'sandbox device' : device.mode === 'live' ? 'acknowledged by the Arduino' : 'acknowledged by the virtual device'}</span></span>
+        <span className="fig text-[3.4rem]">{target === null ? '–' : `${target}°`}</span>
       </div>
       <dl className="mt-3 divide-y divide-line border-t border-line">
-        {facts.map(([k, v, color]) => <div key={k} className="flex justify-between gap-3 py-1.5"><dt className="text-dim">{k}</dt><dd className={`text-right font-medium ${color}`}>{v}</dd></div>)}
-        <div className="py-1.5"><dt className="text-dim">Latest security event</dt><dd>{last ? <>{categoryName(last.category)} <span className="text-dim">{[last.reason, time(last.ts)].filter(Boolean).join(', ')}</span></> : 'None yet'}</dd></div>
+        {facts.map(([k, v, color]) => <div key={k} className="flex justify-between gap-3 py-2"><dt className="text-dim">{k}</dt><dd className={`text-right font-medium ${color}`}>{v}</dd></div>)}
+        <div className="py-2"><dt className="text-dim">Latest security event</dt><dd>{last ? <>{categoryName(last.category)} <span className="text-dim">{[last.reason, time(last.ts)].filter(Boolean).join(', ')}</span></> : 'None yet'}</dd></div>
       </dl>
-      <div className="mt-3 rounded-[3px] border border-dashed border-[#35536f] p-3">
-        <h3 className="text-lg leading-tight">Water process <span className="font-sans text-[0.85rem] font-normal text-warn">simulated, not measured</span></h3>
+      </div>
+      <div className="border border-dashed border-edge p-4">
+        <h3 className="text-[1.3rem]">Water process</h3><p className="text-warn">Simulated, not measured</p>
         <Meter name="Reservoir" value={p.level} max={100} unit="%" low={20} />
         <Meter name="Flow" value={p.flow} max={NOMINAL_FLOW} unit="m³/h" />
-        <svg viewBox="0 0 240 34" className="mt-1 h-9 w-full" preserveAspectRatio="none" role="img" aria-label="Flow during the last 30 seconds">
-          <path d="M0 33.5H240" stroke="#20364b" />
-          <polyline fill="none" stroke="#3b8cff" strokeWidth="2" vectorEffect="non-scaling-stroke" points={history.map((v, i) => `${(i + 120 - history.length) * (240 / 119)},${32 - (v / NOMINAL_FLOW) * 29}`).join(' ')} />
+        <svg viewBox="0 0 240 34" className="mt-2 h-12 w-full" preserveAspectRatio="none" role="img" aria-label="Flow during the last 30 seconds">
+          <path d="M0 33.5H240" stroke="#3d2b20" />
+          <polyline fill="none" stroke="#8fb7bd" strokeWidth="2" vectorEffect="non-scaling-stroke" points={history.map((v, i) => `${(i + 120 - history.length) * (240 / 119)},${32 - (v / NOMINAL_FLOW) * 29}`).join(' ')} />
         </svg>
         <Meter name="Pressure before the valve" value={p.header} max={6} unit="bar" digits={1} />
         <Meter name="Pressure in the network" value={p.network} max={6} unit="bar" digits={1} low={1.5} />
-        <div className="mt-2 flex justify-between"><span className="text-dim">Pump P-101</span><span className="font-medium">{!sim.current.pump ? 'Stopped' : p.flow < 2 ? 'Minimum flow' : 'Running'}</span></div>
+        <div className="mt-3 flex justify-between border-t border-line pt-3"><span className="text-dim">Pump P-101</span><span className="font-medium">{!sim.current.pump ? 'Stopped' : p.flow < 2 ? 'Minimum flow' : 'Running'}</span></div>
         <div className="flex justify-between"><span className="text-dim">Distribution</span><span className={`font-medium ${{ supplied: 'text-ok', low: 'text-warn', interrupted: 'text-bad' }[supply]}`}>{SUPPLY_TEXT[supply]}</span></div>
+      </div>
       </div>
     </Panel>
   )
@@ -329,10 +357,10 @@ function Monitoring({ sim, target, replay }: { sim: RefObject<Sim>; target: numb
 
 function Meter({ name, value, max, unit, digits = 0, low }: { name: string; value: number; max: number; unit: string; digits?: number; low?: number }) {
   return (
-    <div className="mt-2">
-      <div className="flex justify-between"><span className="text-dim">{name}</span><span className="num">{value.toFixed(digits)} {unit}</span></div>
-      <div className="relative mt-0.5 h-2 overflow-hidden rounded-[2px] bg-abyss">
-        <div className={`h-full ${low !== undefined && value < low ? 'bg-warn' : 'bg-blue'}`} style={{ width: `${Math.min(100, (value / max) * 100)}%` }} />
+    <div className="mt-3">
+      <div className="flex justify-between"><span className="text-dim">{name}</span><span className="num font-medium">{value.toFixed(digits)} {unit}</span></div>
+      <div className="relative mt-1 h-[7px] overflow-hidden bg-line">
+        <div className={`h-full ${low !== undefined && value < low ? 'bg-warn' : 'bg-[#5f99a3]'}`} style={{ width: `${Math.min(100, (value / max) * 100)}%` }} />
       </div>
     </div>
   )
@@ -355,34 +383,29 @@ function Scenarios({ onReplay }: { onReplay: (run: AttackRun) => void }) {
     setRuns(results)
   })
   return (
-    <Panel title="Cyberattack scenarios">
-      <div role="group" aria-label="Attack" className="flex flex-wrap gap-1.5">
+    <Panel title="Cyberattack scenarios" kind="open">
+      <div role="group" aria-label="Attack" className="flex flex-wrap gap-2">
         {SCENARIOS.map((id) => (
           <button key={id} aria-pressed={id === chosen} onClick={() => { setChosen(id); setRuns([]) }}
-            className="rounded-[3px] border border-line px-3 py-1.5 text-dim hover:bg-raised hover:text-ink aria-pressed:border-cyan/60 aria-pressed:bg-raised aria-pressed:text-ink">{list.data!.attacks.find((a) => a.id === id)!.title}</button>
+            className="min-h-11 border border-line px-4 text-dim transition-colors hover:border-edge hover:text-bone aria-pressed:border-gold aria-pressed:bg-raised aria-pressed:text-bone">{list.data!.attacks.find((a) => a.id === id)!.title}</button>
         ))}
       </div>
-      <p className="mt-3">{info.summary}</p>
-      <div className="mt-3 flex flex-wrap items-center gap-3">
-        <div role="group" aria-label="Security version" className="flex">
-          {VERSIONS.map((v) => (
-            <button key={v} aria-pressed={version === v} onClick={() => setVersion(v)}
-              className="border border-[#35536f] px-4 py-1.5 not-first:border-l-0 first:rounded-l-[3px] last:rounded-r-[3px] aria-pressed:bg-cyan aria-pressed:font-semibold aria-pressed:text-abyss">V{v}</button>
-          ))}
-        </div>
+      <p className="mt-5 max-w-[70ch] text-[1.1rem]">{info.summary}</p>
+      <div className="mt-5 flex flex-wrap items-center gap-3">
+        <Keys label="Security version" options={VERSIONS.map((v) => [v, `V${v}`] as const)} value={version} onChange={setVersion} />
         <Button tone="primary" busy={busy === 'one'} disabled={!!busy} onClick={one}>Attack the facility</Button>
         <Button busy={busy === 'all'} disabled={!!busy} onClick={all}>Compare V1, V2 and V3</Button>
       </div>
-      <p className="mt-2 text-[0.9rem] text-dim">Each run uses a separate virtual device that starts at {NORMAL_ANGLE}°, so the conditions are the same for every version. The active device and the real servo are never touched.</p>
+      <p className="mt-4 max-w-[85ch] text-dim">Each run uses a separate virtual device that starts at {NORMAL_ANGLE}°, so the conditions are the same for every version. The active device and the real servo are never touched.</p>
       {error && <Note tone="bad" className="mt-3">{error}</Note>}
       {runs.length === 3 && <BeforeAfter before={runs[0]} after={runs[2]} />}
       {runs.length > 0 && (
-        <div className={`mt-4 grid gap-4 ${runs.length > 1 ? 'lg:grid-cols-3' : ''}`}>
+        <div className={`mt-6 grid gap-5 ${runs.length > 1 ? 'lg:grid-cols-3' : ''}`}>
           {runs.map((r) => <RunCard key={r.version} run={r} onReplay={() => onReplay(r)} />)}
         </div>
       )}
       {runs.length === 3 && (
-        <p className="mt-4 border-t border-line pt-3 text-[0.9rem] text-dim">
+        <p className="mt-6 max-w-[85ch] border-t border-line pt-4 text-dim">
           These results cover only this attack{overall && <>. In the last run of all {overall.rows.length} attacks V1 stopped {overall.blocked[1]}, V2 {overall.blocked[2]} and V3 {overall.blocked[3]}</>}. No version is safe against everything: whoever holds the V3 board can read its key.
         </p>
       )}
@@ -392,13 +415,13 @@ function Scenarios({ onReplay }: { onReplay: (run: AttackRun) => void }) {
 
 function BeforeAfter({ before, after }: { before: AttackRun; after: AttackRun }) {
   return (
-    <div className="mt-4 grid gap-px overflow-hidden rounded-[4px] border border-line bg-line md:grid-cols-2">
+    <div className="mt-7 grid gap-px overflow-hidden border border-line bg-line md:grid-cols-2">
       {([['Before: V1', before], ['After: V3', after]] as const).map(([label, r]) => {
         const impact = impactOf(r.steps)
         return (
-          <section key={label} className={`p-4 ${impact.severe ? 'bg-[#2c1118]' : 'bg-panel'}`}>
-            <h3 className="text-2xl">{label}</h3>
-            <p>{impact.text}</p>
+          <section key={label} className={`p-6 ${impact.severe ? 'bg-breach' : 'bg-soot'}`}>
+            <h3 className="text-[2rem]">{label}</h3>
+            <p className="mb-4 mt-2 min-h-[3em]">{impact.text}</p>
             <FlowBar name="Before" value={impact.flowBefore} />
             <FlowBar name="Attacked" value={impact.flowAfter} bad={impact.severe} />
           </section>
@@ -411,8 +434,8 @@ function BeforeAfter({ before, after }: { before: AttackRun; after: AttackRun })
 const FlowBar = ({ name, value, bad }: { name: string; value: number; bad?: boolean }) => (
   <div className="mt-2 grid grid-cols-[6.5rem_1fr_5.5rem] items-center gap-2">
     <span className="text-dim">{name}</span>
-    <span className="h-3 overflow-hidden rounded-[2px] bg-abyss"><span className={`block h-full ${bad ? 'bg-bad' : 'bg-blue'}`} style={{ width: `${(value / NOMINAL_FLOW) * 100}%` }} /></span>
-    <span className="num text-right text-[0.9rem]">{Math.round(value)} m³/h</span>
+    <span className="h-3.5 bg-smoke"><motion.span initial={{ width: 0 }} animate={{ width: `${(value / NOMINAL_FLOW) * 100}%` }} transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }} className={`block h-full ${bad ? 'bg-[#d2553a]' : 'bg-[#5f99a3]'}`} /></span>
+    <span className="num text-right">{Math.round(value)} m³/h</span>
   </div>
 )
 
@@ -420,27 +443,27 @@ function RunCard({ run, onReplay }: { run: AttackRun; onReplay: () => void }) {
   const impact = impactOf(run.steps)
   const refused = run.attempts - run.got_through
   return (
-    <section aria-label={`Result V${run.version}`} className="min-w-0 rounded-[4px] border border-line p-4">
-      <div className="flex items-center justify-between gap-2"><h3 className="text-3xl">V{run.version}</h3><Outcome accepted={run.blocked}>{run.blocked ? 'Attack stopped' : 'Attack succeeded'}</Outcome></div>
-      <dl className="mt-2 space-y-2">
-        <div><dt className="text-[0.88rem] text-dim">Security layer responsible</dt><dd>{mechanisms(run) || 'None stopped it'}</dd></div>
-        <div><dt className="text-[0.88rem] text-dim">Consequence in the facility (simulated)</dt><dd className={impact.severe ? 'text-bad' : ''}>{impact.text}</dd></div>
-        <div><dt className="text-[0.88rem] text-dim">Water distribution</dt><dd>{SUPPLY_TEXT[impact.supply]}</dd></div>
-        <div><dt className="text-[0.88rem] text-dim">Hostile attempts refused</dt><dd className="num">{refused} of {run.attempts}</dd></div>
+    <section aria-label={`Result V${run.version}`} className={`flex min-w-0 flex-col border border-t-[3px] border-line bg-soot p-5 ${run.blocked ? 'border-t-ok' : 'border-t-bad'}`}>
+      <div className="flex items-center justify-between gap-2"><h3 className="fig font-fig! text-[2.8rem]">V{run.version}</h3><Outcome accepted={run.blocked}>{run.blocked ? 'Attack stopped' : 'Attack succeeded'}</Outcome></div>
+      <dl className="mt-4 space-y-3">
+        <div><dt className="text-dim">Security layer responsible</dt><dd>{mechanisms(run) || 'None stopped it'}</dd></div>
+        <div><dt className="text-dim">Consequence in the facility (simulated)</dt><dd className={impact.severe ? 'text-bad' : ''}>{impact.text}</dd></div>
+        <div><dt className="text-dim">Water distribution</dt><dd>{SUPPLY_TEXT[impact.supply]}</dd></div>
+        <div><dt className="text-dim">Hostile attempts refused</dt><dd className="num">{refused} of {run.attempts}</dd></div>
       </dl>
-      <h4 className="mt-3 text-[0.88rem] text-dim">Timeline</h4>
+      <h4 className="mt-4 text-dim">Timeline</h4>
       <ol className="mt-1 space-y-1.5 border-l border-line pl-3">
         {run.steps.map((s, i) => <TimelineStep key={i} step={s} />)}
       </ol>
-      <Button className="mt-4 w-full" onClick={onReplay}><Play size={15} aria-hidden />Show in the facility</Button>
+      <div className="flex-1" /><Button className="mt-5 w-full" onClick={onReplay}><Play size={15} aria-hidden />Show in the facility</Button>
     </section>
   )
 }
 
 const TimelineStep = ({ step: s }: { step: AttackStep }) => (
-  <li className="text-[0.92rem]">
+  <li>
     <span className={!s.hostile ? 'text-dim' : s.accepted ? 'text-bad' : 'text-ok'}>{!s.hostile ? 'Normal use' : s.accepted ? 'Carried out' : `Stopped by ${mechanism(s)}`}</span>
-    <span className="num block break-all text-[0.85rem]">{s.sent.length > 60 ? `${s.sent.slice(0, 60)}…` : s.sent}</span>
-    <span className="num text-[0.85rem] text-dim">{s.before}° → {s.after}°</span>
+    <span className="code block [overflow-wrap:anywhere]">{s.sent.length > 60 ? `${s.sent.slice(0, 60)}…` : s.sent}</span>
+    <span className="num text-dim">{s.before}° → {s.after}°</span>
   </li>
 )
