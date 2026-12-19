@@ -1,3 +1,4 @@
+import { UserPlus } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Button, dateTime, Dialog, Field, Loading, Note, Panel, Tag, useAction, useLoad } from '../components/ui'
 import { api } from '../lib/api'
@@ -17,45 +18,39 @@ export default function Users() {
   const problem = error || users.error || sessions.error
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-11">
       {problem && <Note tone="bad">{problem}</Note>}
-      <Panel title="Accounts" aside={<Button tone="primary" onClick={() => setDialog('create')}>Add user</Button>}>
+      <Panel title="Accounts" kind="open" aside={<Button tone="primary" onClick={() => setDialog('create')}><UserPlus size={17} aria-hidden />Add user</Button>}>
         {!users.data ? <Loading /> : (
-          <div className="relative overflow-x-auto">
-            <table className="w-full min-w-[44rem] text-left">
-              <thead className="text-[0.88rem] text-dim"><tr>{['User', 'Role', 'State', 'Last login', ''].map((h) => <th key={h} className="pb-2 pr-3 font-medium">{h || <span className="sr-only">Actions</span>}</th>)}</tr></thead>
-              <tbody className="divide-y divide-line">
-                {users.data.map((u) => (
-                  <tr key={u.id}>
-                    <td className="py-2.5 pr-3 font-medium">{u.username}{u.username === me.username && <span className="text-dim"> (you)</span>}</td>
-                    <td className="pr-3">
-                      <select aria-label={`Role of ${u.username}`} className="field w-auto! py-1!" value={u.role} disabled={!!busy || u.username === me.username} onChange={(e) => update(u, { role: e.target.value as Role })}>
-                        {ROLES.map(([r]) => <option key={r} value={r}>{r}</option>)}
-                      </select>
-                    </td>
-                    <td className="space-x-1 pr-3"><Tag className={u.active ? 'border-ok/50 text-ok' : 'border-line text-dim'}>{u.active ? 'Active' : 'Disabled'}</Tag>{u.locked && <Tag className="border-bad/50 text-bad">Locked out</Tag>}</td>
-                    <td className="num pr-3 text-[0.9rem] text-dim">{u.last_login ? dateTime(u.last_login) : 'Never'}</td>
-                    <td className="space-x-2 whitespace-nowrap text-right">
-                      <a className="mr-2 text-cyan underline-offset-4 hover:underline" href={`#audit?actor=${encodeURIComponent(u.username)}`}>Activity</a>
-                      {u.username !== me.username && <>
-                        <Button onClick={() => setDialog(u)}>Reset password</Button>
-                        <Button busy={busy === `user${u.id}`} onClick={() => update(u, { active: !u.active })}>{u.active ? 'Disable' : 'Enable'}</Button>
-                      </>}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <ul className="border-t border-line">
+            {users.data.map((u) => (
+              <li key={u.id} className={`grid items-center gap-x-6 gap-y-3 border-b border-line py-4 transition-colors hover:bg-soot sm:grid-cols-[3rem_1fr_11rem] sm:px-3 2xl:grid-cols-[3rem_minmax(9rem,1fr)_10rem_11rem_12rem_21rem] ${u.active ? '' : 'text-dim'}`}>
+                <span aria-hidden className={`flex size-12 items-center justify-center rounded-t-full border font-head text-[1.6rem] font-semibold max-sm:hidden ${u.role === 'admin' ? 'border-gold text-gilt' : 'border-edge text-dim'}`}>{u.username[0]?.toUpperCase()}</span>
+                <p className="min-w-0 break-words text-[1.1rem] font-medium">{u.username}{u.username === me.username && <span className="font-normal text-dim"> (you)</span>}</p>
+                <select aria-label={`Role of ${u.username}`} className="field" value={u.role} disabled={!!busy || u.username === me.username} onChange={(e) => update(u, { role: e.target.value as Role })}>
+                  {ROLES.map(([r]) => <option key={r} value={r}>{r}</option>)}
+                </select>
+                <p className="flex flex-wrap gap-1.5 sm:max-2xl:col-start-2"><Tag className={u.active ? 'border-ok/50 text-ok' : 'border-edge text-dim'}>{u.active ? 'Active' : 'Disabled'}</Tag>{u.locked && <Tag className="border-bad/60 text-bad">Locked out</Tag>}</p>
+                <p className="leading-tight text-dim">Last login<span className="num block">{u.last_login ? dateTime(u.last_login) : 'Never'}</span></p>
+                <div className="flex flex-wrap items-center gap-2 sm:max-2xl:col-span-2 sm:max-2xl:col-start-2 2xl:justify-end">
+                  <a className="link mr-2" href={`#audit?actor=${encodeURIComponent(u.username)}`}>Activity</a>
+                  {u.username !== me.username && <>
+                    <Button onClick={() => setDialog(u)}>Reset password</Button>
+                    <Button busy={busy === `user${u.id}`} onClick={() => update(u, { active: !u.active })}>{u.active ? 'Disable' : 'Enable'}</Button>
+                  </>}
+                </div>
+              </li>
+            ))}
+          </ul>
         )}
       </Panel>
-      <Panel title="Open sessions" aside={<Button onClick={refresh}>Refresh</Button>}>
+      <Panel title="Open sessions" kind="open" aside={<Button onClick={refresh}>Refresh</Button>}>
         {!sessions.data ? <Loading /> : (
-          <ul className="divide-y divide-line">
+          <ul className="grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
             {sessions.data.map((s) => (
-              <li key={s.id} className="flex flex-wrap items-center justify-between gap-3 py-2.5">
-                <div className="min-w-0"><p className="font-medium">{s.username}{s.current && <span className="text-dim"> (this session)</span>}</p>
-                  <p className="truncate text-[0.88rem] text-dim">Started {dateTime(s.created * 1000)}, last active {dateTime(s.last_seen * 1000)}</p></div>
+              <li key={s.id} className={`flex flex-wrap items-center justify-between gap-3 border-l-[3px] bg-soot px-4 py-3 ${s.current ? 'border-gold' : 'border-edge'}`}>
+                <div className="min-w-0"><p className="font-medium">{s.username}{s.current && <span className="font-normal text-dim"> (this session)</span>}</p>
+                  <p className="num text-dim">Started {dateTime(s.created * 1000)}<br />Last active {dateTime(s.last_seen * 1000)}</p></div>
                 {!s.current && <Button busy={busy === s.id} onClick={async () => { await run(s.id, () => api('DELETE', `/sessions/${s.id}`)); refresh() }}>End session</Button>}
               </li>
             ))}
@@ -80,7 +75,7 @@ function AccountDialog({ account, onClose }: { account: Account | null; onClose:
   }
   return (
     <Dialog title={account ? `Reset password for ${account.username}` : 'Add user'} onClose={onClose}>
-      <form onSubmit={submit} className="space-y-4">
+      <form onSubmit={submit} className="space-y-5">
         {!account && <>
           <Field label="Username"><input className="field" required autoCapitalize="none" autoComplete="off" value={username} onChange={(e) => setUsername(e.target.value)} /></Field>
           <Field label="Role"><select className="field" value={role} onChange={(e) => setRole(e.target.value as Role)}>{ROLES.map(([r, text]) => <option key={r} value={r}>{text}</option>)}</select></Field>

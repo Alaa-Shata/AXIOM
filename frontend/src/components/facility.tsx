@@ -29,9 +29,9 @@ const VIEWS: Record<ViewId, { from: V3; to: V3 }> = {
 const LABELS: { id: ViewId; name: string; at: V3; value: (s: Sim) => string }[] = [
   { id: 'reservoir', name: 'Reservoir', at: [-17, 8.6, 0], value: (s) => `${Math.round(s.process.level)} %` },
   { id: 'pumps', name: 'Pumps', at: [-7.8, 4.5, 0], value: (s) => (!s.pump ? 'stopped' : s.process.flow < 2 ? 'minimum flow' : 'running') },
-  { id: 'valve', name: 'Main valve', at: [2, 6.3, 0], value: (s) => `${Math.round(s.angle)}°` },
-  { id: 'sensors', name: 'Virtual sensors', at: [7.6, 4.9, 0], value: (s) => `${Math.round(s.process.flow)} m³/h` },
-  { id: 'station', name: 'Control station', at: [1, 6.6, -10], value: () => '' },
+  { id: 'valve', name: 'Main valve', at: [2, 5.9, 0], value: (s) => `${Math.round(s.angle)}°` },
+  { id: 'sensors', name: 'Virtual sensors', at: [8.2, 4.2, 0], value: (s) => `${Math.round(s.process.flow)} m³/h` },
+  { id: 'station', name: 'Control station', at: [1, 7.4, -10], value: () => '' },
   { id: 'homes', name: 'Homes', at: [20.5, 6.4, -2], value: (s) => `${s.process.network.toFixed(1)} bar` },
 ]
 
@@ -54,34 +54,34 @@ function canvasTexture(w: number, h: number, draw: (c: CanvasRenderingContext2D)
 const noise = (i: number) => { const x = Math.sin(i * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x) }
 
 const groundTexture = canvasTexture(512, 512, (c) => {
-  c.fillStyle = '#3d454d'
+  c.fillStyle = '#40342b'
   c.fillRect(0, 0, 512, 512)
   for (let i = 0; i < 5200; i++) {
     const v = 48 + Math.floor(noise(i) * 46)
-    c.fillStyle = `rgba(${v},${v + 6},${v + 10},0.35)`
+    c.fillStyle = `rgba(${v + 12},${v + 3},${v - 5},0.35)`
     c.fillRect(noise(i + 0.3) * 512, noise(i + 0.6) * 512, 1 + noise(i + 0.9) * 3, 1 + noise(i + 0.2) * 3)
   }
-  c.strokeStyle = 'rgba(22,28,34,0.8)'
+  c.strokeStyle = 'rgba(20,16,14,0.85)'
   c.lineWidth = 3
   c.strokeRect(0, 0, 512, 512)
 }, [14, 10])
 const platesTexture = canvasTexture(512, 256, (c) => {
-  c.fillStyle = '#aab4bd'
+  c.fillStyle = '#7d6250'
   c.fillRect(0, 0, 512, 256)
   for (let y = 0; y < 4; y++) for (let x = 0; x < 8; x++) {
     const v = 150 + Math.floor(noise(x * 7 + y * 31) * 34)
-    c.fillStyle = `rgb(${v},${v + 7},${v + 13})`
+    c.fillStyle = `rgb(${v - 22},${v - 56},${v - 78})`
     c.fillRect(x * 64 + (y % 2) * 32 + 1, y * 64 + 1, 62, 62)
   }
-  for (let i = 0; i < 70; i++) { c.fillStyle = `rgba(120,86,58,${noise(i) * 0.16})`; c.fillRect(noise(i + 5) * 512, noise(i + 9) * 256, 2, 14 + noise(i + 3) * 60) }
+  for (let i = 0; i < 70; i++) { c.fillStyle = `rgba(52,26,16,${noise(i) * 0.4})`; c.fillRect(noise(i + 5) * 512, noise(i + 9) * 256, 2, 14 + noise(i + 3) * 60) }
 }, [3, 1])
 const flowTexture = canvasTexture(512, 512, (c) => {
-  c.fillStyle = '#1463b8'
+  c.fillStyle = '#2f6f7c'
   c.fillRect(0, 0, 512, 512)
   c.lineCap = 'round'
   for (let i = 0; i < 420; i++) {
     const [x, y, l, w] = [noise(i) * 512, noise(i + 40) * 512, 40 + noise(i + 80) * 150, 2 + noise(i + 2) * 5]
-    const color = noise(i + 7) > 0.45 ? '165,222,255' : '6,40,98'
+    const color = noise(i + 7) > 0.45 ? '206,232,232' : '12,48,58'
     for (const dy of [0, -512]) { // drawn twice, so it repeats without a seam
       const g = c.createLinearGradient(0, y + dy, 0, y + dy + l)
       g.addColorStop(0, `rgba(${color},0)`); g.addColorStop(0.5, `rgba(${color},0.42)`); g.addColorStop(1, `rgba(${color},0)`)
@@ -95,38 +95,38 @@ const flowTexture = canvasTexture(512, 512, (c) => {
   }
 }, [1, 1])
 const hazardTexture = canvasTexture(128, 32, (c) => {
-  c.fillStyle = '#e5ad1e'
+  c.fillStyle = '#c49a4a'
   c.fillRect(0, 0, 128, 32)
-  c.fillStyle = '#16191c'
+  c.fillStyle = '#14100e'
   for (let x = -32; x < 160; x += 32) { c.beginPath(); c.moveTo(x, 32); c.lineTo(x + 16, 32); c.lineTo(x + 48, 0); c.lineTo(x + 32, 0); c.fill() }
 }, [8, 1])
 const screensTexture = canvasTexture(1024, 256, (c) => {
-  c.fillStyle = '#0a1a28'
+  c.fillStyle = '#14100e'
   c.fillRect(0, 0, 1024, 256)
   for (let s = 0; s < 5; s++) {
     const x = 16 + s * 202
-    c.fillStyle = '#0d2c44'
+    c.fillStyle = '#2a1e18'
     c.fillRect(x, 26, 186, 200)
-    c.strokeStyle = s % 2 ? '#4be0a8' : '#45d2f2'
+    c.strokeStyle = s % 2 ? '#e8d9bf' : '#e0b868'
     c.lineWidth = 4
     c.beginPath()
     for (let i = 0; i <= 20; i++) c.lineTo(x + 12 + i * 8, 130 + Math.sin(i * 0.8 + s * 2) * 24 - noise(i + s * 30) * 22)
     c.stroke()
-    c.fillStyle = '#8fd8ff'
+    c.fillStyle = '#c49a4a'
     for (let i = 0; i < 5; i++) c.fillRect(x + 12, 176 + i * 9, 40 + noise(s * 9 + i) * 110, 4)
   }
 })
 const flatsTexture = canvasTexture(256, 256, (c) => {
-  c.fillStyle = '#6d655d'
+  c.fillStyle = '#54443a'
   c.fillRect(0, 0, 256, 256)
   for (let y = 0; y < 5; y++) for (let x = 0; x < 6; x++) {
-    c.fillStyle = noise(x * 13 + y * 7) > 0.42 ? '#ffd58c' : '#26323f'
+    c.fillStyle = noise(x * 13 + y * 7) > 0.42 ? '#ffcf82' : '#1f1713'
     c.fillRect(12 + x * 41, 14 + y * 49, 25, 28)
   }
 })
 const skyTexture = canvasTexture(16, 512, (c) => {
   const g = c.createLinearGradient(0, 0, 0, 512)
-  for (const [stop, color] of [[0, '#050b16'], [0.3, '#0b1c33'], [0.44, '#27415f'], [0.495, '#8a6a5c'], [0.515, '#1a2530'], [1, '#0a1018']] as [number, string][]) g.addColorStop(stop, color)
+  for (const [stop, color] of [[0, '#0b0807'], [0.28, '#1b1210'], [0.4, '#43231a'], [0.462, '#8a3f26'], [0.492, '#dc8a48'], [0.503, '#7a3a24'], [0.52, '#1d1411'], [1, '#100c0a']] as [number, string][]) g.addColorStop(stop, color)
   c.fillStyle = g
   c.fillRect(0, 0, 16, 512)
 })
@@ -139,35 +139,35 @@ const glowTexture = canvasTexture(64, 64, (c) => {
 
 const std = (o: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial(o)
 const M = {
-  steel: std({ color: '#a9b5c0', metalness: 0.92, roughness: 0.3 }),
-  shell: std({ color: '#93a1ae', metalness: 0.85, roughness: 0.36, side: THREE.DoubleSide }),
-  galvanised: std({ color: '#79858f', metalness: 0.65, roughness: 0.5 }),
+  steel: std({ color: '#a58d78', metalness: 0.92, roughness: 0.32 }),
+  shell: std({ color: '#8d6a54', metalness: 0.8, roughness: 0.36, side: THREE.DoubleSide }),
+  galvanised: std({ color: '#6f6055', metalness: 0.65, roughness: 0.5 }),
   plates: std({ map: platesTexture, metalness: 0.55, roughness: 0.46, side: THREE.DoubleSide }),
-  blue: std({ color: '#1f5f99', metalness: 0.45, roughness: 0.36 }),
-  dark: std({ color: '#262e36', metalness: 0.6, roughness: 0.5 }),
-  yellow: std({ color: '#e3a91f', metalness: 0.25, roughness: 0.45 }),
+  blue: std({ color: '#8a2f22', metalness: 0.4, roughness: 0.36 }),
+  dark: std({ color: '#2a201b', metalness: 0.6, roughness: 0.5 }),
+  yellow: std({ color: '#c49a4a', metalness: 0.85, roughness: 0.32 }),
   hazard: std({ map: hazardTexture, roughness: 0.6 }),
-  concrete: std({ color: '#828b92', roughness: 0.92 }),
+  concrete: std({ color: '#7b6c5f', roughness: 0.92 }),
   ground: std({ map: groundTexture, roughness: 0.9, metalness: 0.05 }),
-  road: std({ color: '#23292f', roughness: 0.95 }),
-  grass: std({ color: '#24382c', roughness: 1 }),
+  road: std({ color: '#221b17', roughness: 0.95 }),
+  grass: std({ color: '#2d2c1e', roughness: 1 }),
   trunk: std({ color: '#3d3027', roughness: 1 }),
-  skyline: std({ color: '#16212c', roughness: 1 }),
-  leaves: std({ color: '#2c5238', roughness: 1, flatShading: true }),
-  wall: std({ color: '#b5ada0', roughness: 0.9 }),
-  wall2: std({ color: '#8f9ba5', roughness: 0.9 }),
+  skyline: std({ color: '#1a1210', roughness: 1 }),
+  leaves: std({ color: '#4a4a2a', roughness: 1, flatShading: true }),
+  wall: std({ color: '#a08c76', roughness: 0.9 }),
+  wall2: std({ color: '#77604f', roughness: 0.9 }),
   roof: std({ color: '#6d3c31', roughness: 0.85 }),
-  roof2: std({ color: '#3a444e', roughness: 0.8 }),
+  roof2: std({ color: '#352822', roughness: 0.8 }),
   flats: std({ map: flatsTexture, roughness: 0.85, emissive: '#ffffff', emissiveMap: flatsTexture, emissiveIntensity: 0.35 }),
   window: std({ color: '#ffd58c', emissive: '#ffb84d', emissiveIntensity: 1.1 }),
   lamp: std({ color: '#fff3d6', emissive: '#ffdf9e', emissiveIntensity: 3 }),
   screens: std({ map: screensTexture, emissive: '#ffffff', emissiveMap: screensTexture, emissiveIntensity: 1.5 }),
-  glass: new THREE.MeshStandardMaterial({ color: '#b5dcf5', transparent: true, opacity: 0.13, roughness: 0.05, metalness: 0.3, depthWrite: false, side: THREE.DoubleSide }),
-  tankWater: std({ color: '#1e77cf', emissive: '#0b4a94', emissiveIntensity: 0.5, transparent: true, opacity: 0.82, roughness: 0.15 }),
-  surface: std({ color: '#5ab4f2', emissive: '#1b68b4', emissiveIntensity: 0.45, roughness: 0.08, metalness: 0.2, flatShading: true }),
+  glass: new THREE.MeshStandardMaterial({ color: '#f0e2c8', transparent: true, opacity: 0.11, roughness: 0.05, metalness: 0.3, depthWrite: false, side: THREE.DoubleSide }),
+  tankWater: std({ color: '#3f828e', emissive: '#1d4d57', emissiveIntensity: 0.55, transparent: true, opacity: 0.82, roughness: 0.15 }),
+  surface: std({ color: '#9cc9cc', emissive: '#2f6c76', emissiveIntensity: 0.5, roughness: 0.08, metalness: 0.2, flatShading: true }),
 }
 // Upstream water is always there; downstream water disappears when the line runs empty.
-const flowing = () => std({ map: flowTexture, emissive: '#2f8fe8', emissiveMap: flowTexture, emissiveIntensity: 0.8, roughness: 0.2, transparent: true, opacity: 0.95 })
+const flowing = () => std({ map: flowTexture, emissive: '#79b6bd', emissiveMap: flowTexture, emissiveIntensity: 0.75, roughness: 0.2, transparent: true, opacity: 0.95 })
 const upstream = flowing()
 const downstream = flowing()
 
@@ -230,15 +230,15 @@ function CutPipe({ from, to, flow, r = 0.62 }: { from: number; to: number; flow:
   )
 }
 
-function Sign({ text, at, size = [1.5, 0.45], turn = 0, color = '#0d1926' }: { text: string; at: V3; size?: [number, number]; turn?: number; color?: string }) {
+function Sign({ text, at, size = [1.5, 0.45], turn = 0, color = '#14100e' }: { text: string; at: V3; size?: [number, number]; turn?: number; color?: string }) {
   const texture = useMemo(() => canvasTexture(512, Math.round((512 * size[1]) / size[0]), (c) => {
     const { width, height } = c.canvas
     c.fillStyle = color
     c.fillRect(0, 0, width, height)
-    c.strokeStyle = '#dce8f2'
+    c.strokeStyle = '#c49a4a'
     c.lineWidth = 8
     c.strokeRect(8, 8, width - 16, height - 16)
-    c.fillStyle = '#f1f6fa'
+    c.fillStyle = '#e8d9bf'
     c.textAlign = 'center'
     c.textBaseline = 'middle'
     c.font = `600 ${height * 0.56}px "Barlow Condensed", sans-serif`
@@ -318,7 +318,7 @@ function Pump({ z, name, duty, sim }: { z: number; name: string; duty: boolean; 
     const run = duty && sim.current.pump
     speed.current = THREE.MathUtils.damp(speed.current, run ? 5 + sim.current.process.flow / 9 : 0, 1.6, delta)
     shaft.current!.rotation.x += speed.current * delta
-    lamp.current!.color.set(run ? '#36c596' : duty ? '#f8696d' : '#f0a92e')
+    lamp.current!.color.set(run ? '#4fc795' : duty ? '#ff6a4c' : '#f0a94a')
   })
   return (
     <group position={[0, 0, z]}>
@@ -387,7 +387,7 @@ function MainValve({ sim, known, green, red }: { sim: SimRef; known: boolean; gr
       })}
       <group ref={stem}>
         <mesh material={M.steel} position-y={1.2}><cylinderGeometry args={[0.08, 0.08, 3.1, 16]} /></mesh>
-        <mesh rotation-z={Math.PI / 2} castShadow><cylinderGeometry args={[0.575, 0.575, 0.09, 40]} /><meshStandardMaterial color={known ? '#f0b429' : '#5d7285'} metalness={0.6} roughness={0.3} /></mesh>
+        <mesh rotation-z={Math.PI / 2} castShadow><cylinderGeometry args={[0.575, 0.575, 0.09, 40]} /><meshStandardMaterial color={known ? '#d9aa55' : '#5a4a3e'} metalness={0.6} roughness={0.3} /></mesh>
         <mesh position={[0, 2.78, 0.16]}><boxGeometry args={[0.1, 0.07, 0.62]} /><meshStandardMaterial color="#ffce4a" emissive="#f0a92e" emissiveIntensity={0.8} /></mesh>
       </group>
     </group>
@@ -399,7 +399,7 @@ const Transmitter = ({ x, name }: { x: number; name: string }) => (
   <group position={[x, 2, 0]}>
     <mesh material={M.steel} position-y={0.95}><cylinderGeometry args={[0.07, 0.07, 0.8, 12]} /></mesh>
     <mesh material={M.blue} position-y={1.5} rotation-x={Math.PI / 2} castShadow><cylinderGeometry args={[0.34, 0.34, 0.42, 28]} /></mesh>
-    <mesh position={[0, 1.5, 0.22]}><circleGeometry args={[0.26, 28]} /><meshStandardMaterial color="#0c2c3a" emissive="#35c9e8" emissiveIntensity={0.9} /></mesh>
+    <mesh position={[0, 1.5, 0.22]}><circleGeometry args={[0.26, 28]} /><meshStandardMaterial color="#3a2a18" emissive="#f0c476" emissiveIntensity={0.8} /></mesh>
     <Sign text={name} at={[0, 2.06, 0.1]} size={[0.8, 0.24]} />
   </group>
 )
@@ -422,7 +422,7 @@ function Station({ alarm }: { alarm: boolean }) {
       <mesh material={M.galvanised} position={[-2.6, 4.25, -0.6]} castShadow><boxGeometry args={[1.6, 0.8, 1.3]} /></mesh>
       <mesh material={M.steel} position={[2.6, 5.6, -1]}><cylinderGeometry args={[0.04, 0.07, 3.5, 8]} /></mesh>
       <mesh material={M.shell} position={[2.6, 5.1, -0.7]} rotation-x={0.9}><sphereGeometry args={[0.6, 24, 10, 0, Math.PI * 2, 0, 1]} /></mesh>
-      <pointLight position={[-0.9, 2.2, 4.2]} color="#59c9ff" intensity={14} distance={9} />
+      <pointLight position={[-0.9, 2.2, 4.2]} color="#ffb964" intensity={22} distance={9} />
       <Beacon at={[0.4, 4.0, 1.6]} on={alarm} />
     </group>
   )
@@ -469,7 +469,7 @@ function Homes({ sim }: { sim: SimRef }) {
   const dummy = useMemo(() => new THREE.Object3D(), [])
   useFrame(({ clock }) => {
     const { network } = sim.current.process
-    supply.color.set({ supplied: '#45c8ff', low: '#f0a92e', interrupted: '#f8494e' }[supplyOf(network)])
+    supply.color.set({ supplied: '#6fd0ea', low: '#f0a94a', interrupted: '#ff4a30' }[supplyOf(network)])
     // The fountain in the square shows the pressure that is left for the homes.
     const height = Math.min(1, network / 4.2) * 3.4
     for (let i = 0; i < 160; i++) {
@@ -507,7 +507,7 @@ function Homes({ sim }: { sim: SimRef }) {
       <group position={[20.5, 0, -0.9]}>
         <mesh material={M.concrete} position-y={0.17} castShadow receiveShadow><cylinderGeometry args={[1.55, 1.65, 0.4, 36, 1]} /></mesh>
         <mesh ref={pool} material={M.surface} rotation-x={-Math.PI / 2}><circleGeometry args={[1.4, 36]} /></mesh>
-        <instancedMesh ref={spray} args={[undefined, undefined, 160]} frustumCulled={false}><sphereGeometry args={[0.045, 6, 5]} /><meshStandardMaterial color="#c9ebff" emissive="#58b6ff" emissiveIntensity={0.9} /></instancedMesh>
+        <instancedMesh ref={spray} args={[undefined, undefined, 160]} frustumCulled={false}><sphereGeometry args={[0.045, 6, 5]} /><meshStandardMaterial color="#e2f0ee" emissive="#8cc3c8" emissiveIntensity={0.9} /></instancedMesh>
       </group>
       <Repeated at={TREES} scale={(i) => [0.85 + noise(i) * 0.4, 1 + noise(i + 4) * 0.5, 0.85 + noise(i) * 0.4]} material={M.leaves} shadow><primitive object={crownGeometry} attach="geometry" /></Repeated>
       <Repeated at={TREES.map(([x, , z]): V3 => [x, 0.5, z])} material={M.trunk}><cylinderGeometry args={[0.09, 0.13, 1, 7]} /></Repeated>
@@ -533,7 +533,7 @@ function Site() {
     <>
       <mesh material={M.ground} rotation-x={-Math.PI / 2} receiveShadow><planeGeometry args={[130, 90]} /></mesh>
       <mesh material={M.road} position={[-6, 0.02, 5.8]} rotation-x={-Math.PI / 2} receiveShadow><planeGeometry args={[38, 2.6]} /></mesh>
-      {Array.from({ length: 12 }, (_, i) => <mesh key={i} position={[-23.5 + i * 3.2, 0.035, 5.8]} rotation-x={-Math.PI / 2}><planeGeometry args={[1.4, 0.1]} /><meshStandardMaterial color="#c8ced3" roughness={0.9} /></mesh>)}
+      {Array.from({ length: 12 }, (_, i) => <mesh key={i} position={[-23.5 + i * 3.2, 0.035, 5.8]} rotation-x={-Math.PI / 2}><planeGeometry args={[1.4, 0.1]} /><meshStandardMaterial color="#b3a189" roughness={0.9} /></mesh>)}
       <Repeated at={fence} material={M.galvanised}><cylinderGeometry args={[0.045, 0.045, 1.8, 6]} /></Repeated>
       {[0.5, 1.1, 1.7].map((y) => (
         <group key={y}>
@@ -546,10 +546,10 @@ function Site() {
           <mesh material={M.galvanised} position-y={2.9} castShadow><cylinderGeometry args={[0.06, 0.1, 5.8, 10]} /></mesh>
           <mesh material={M.galvanised} position={[0, 5.8, p[2] > 4 ? -0.5 : 0.5]}><boxGeometry args={[0.12, 0.08, 1.1]} /></mesh>
           <mesh material={M.lamp} position={[0, 5.72, p[2] > 4 ? -0.9 : 0.9]}><boxGeometry args={[0.3, 0.07, 0.55]} /></mesh>
-          <Glow at={[0, 5.6, p[2] > 4 ? -0.9 : 0.9]} size={2.4} color="#ffd9a0" opacity={0.5} />
+          <Glow at={[0, 5.6, p[2] > 4 ? -0.9 : 0.9]} size={3.2} color="#ffbf70" opacity={0.6} />
         </group>
       ))}
-      {([[-12, 5, 5.5], [1, 5.6, 5], [20.5, 5.5, 2]] as V3[]).map((p, i) => <pointLight key={i} position={p} color="#ffd9a6" intensity={60} distance={17} />)}
+      {([[-12, 5, 5.5], [1, 5.6, 5], [20.5, 5.5, 2]] as V3[]).map((p, i) => <pointLight key={i} position={p} color="#ffbf78" intensity={105} distance={19} />)}
       <Repeated at={SKYLINE} scale={(i) => [3 + noise(i + 2) * 6, 5 + noise(i + 5) ** 2 * 22, 3 + noise(i + 8) * 5]} material={M.skyline}><boxGeometry /></Repeated>
       {/* pipe supports */}
       {[-2.2, 4.4, 8, 11.2].map((x) => <mesh key={x} material={M.concrete} position={[x, 0.65, 0]} castShadow receiveShadow><boxGeometry args={[0.5, 1.5, 1.5]} /></mesh>)}
@@ -571,8 +571,8 @@ function SignalTrail({ signal }: { signal: Signal | null }) {
   const started = useRef(0)
   const paths = useMemo(() => ({ order: route(ORDER, 0.4), entry: route(OUTSIDE, 2), full: route([...OUTSIDE, ...ORDER], 0.6) }), [])
   useEffect(() => { started.current = performance.now() }, [signal?.id])
-  const color = !signal ? '#35c9e8' : signal.hostile ? '#ff4b50' : '#35c9e8'
-  const end = !signal ? color : { ok: '#36c596', blocked: '#ffb52e', breach: '#ff3036' }[signal.outcome]
+  const color = signal?.hostile ? '#ff5a3c' : '#ffe0a0'
+  const end = !signal ? color : { ok: '#4fc795', blocked: '#ffc45e', breach: '#ff3a22' }[signal.outcome]
   useFrame(({ camera }) => {
     const age = signal ? (performance.now() - started.current) / 1000 : Infinity
     const travel = 0.9
@@ -602,7 +602,8 @@ function CameraRig({ view, round, drift }: { view: ViewId; round: number; drift:
   const controls = useRef<OrbitControls>(null)
   const move = useRef<{ from: THREE.Vector3; to: THREE.Vector3; lookFrom: THREE.Vector3; lookTo: THREE.Vector3; t: number } | null>(null)
   const ready = useRef(false)
-  const narrow = Math.max(1, 1.55 / (size.width / size.height)) // step back on tall screens
+  const aspect = size.width / size.height
+  const narrow = view === 'overview' && aspect > 1.75 ? Math.max(0.8, 1.75 / aspect) : Math.max(1, 1.55 / aspect) // step back on tall screens, closer on wide ones
   useEffect(() => {
     const lookTo = new THREE.Vector3(...VIEWS[view].to)
     const to = new THREE.Vector3(...VIEWS[view].from).sub(lookTo).multiplyScalar(narrow).add(lookTo)
@@ -644,24 +645,24 @@ function Atmosphere({ tone }: { tone: Tone }) {
     const pmrem = new THREE.PMREMGenerator(gl)
     const room = pmrem.fromScene(new RoomEnvironment(), 0.04)
     scene.environment = room.texture
-    scene.environmentIntensity = 0.42
+    scene.environmentIntensity = 0.36
     return () => { scene.environment = null; room.dispose(); pmrem.dispose() }
   }, [gl, scene])
   useFrame(({ clock }) => {
     const on = tone === 'lockdown' || tone === 'breach'
     const pulse = still() ? 0.6 : 0.5 + 0.5 * Math.sin(clock.elapsedTime * 5)
     alarm.current!.intensity = on ? 90 + 260 * pulse : tone === 'blocked' ? 60 : 0
-    alarm.current!.color.set(tone === 'blocked' ? '#ffb52e' : '#ff2b31')
+    alarm.current!.color.set(tone === 'blocked' ? '#ffb84e' : '#ff3a22')
   })
   return (
     <>
-      <fog attach="fog" args={['#142230', 42, 95]} />
+      <fog attach="fog" args={['#33201a', 38, 100]} />
       <mesh><sphereGeometry args={[90, 24, 24]} /><meshBasicMaterial map={skyTexture} side={THREE.BackSide} fog={false} toneMapped={false} /></mesh>
-      <hemisphereLight args={['#8fb6dc', '#20262c', 0.75]} />
-      <directionalLight position={[-14, 22, 16]} intensity={1.9} color="#d5e4f7" castShadow shadow-mapSize={[2048, 2048]} shadow-bias={-0.0004} shadow-normalBias={0.04}>
+      <hemisphereLight args={['#d9b690', '#231813', 0.72]} />
+      <directionalLight position={[-14, 22, 16]} intensity={1.75} color="#f3dcc0" castShadow shadow-mapSize={[2048, 2048]} shadow-bias={-0.0004} shadow-normalBias={0.04}>
         <orthographicCamera attach="shadow-camera" args={[-30, 30, 22, -22, 1, 70]} />
       </directionalLight>
-      <directionalLight position={[26, 9, -18]} intensity={0.9} color="#ff9f66" />
+      <directionalLight position={[26, 7, -22]} intensity={2.6} color="#ff8a45" />
       <pointLight ref={alarm} position={[2, 8, 2.5]} distance={42} intensity={0} />
     </>
   )
@@ -736,8 +737,8 @@ export default function Facility({ sim, view, round, drift, tone, known, green, 
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
         {LABELS.map((l, i) => (
           <button key={l.id} ref={(el) => { labels.current[i] = el }} onClick={() => onView(l.id)} tabIndex={-1} aria-hidden
-            className="pointer-events-auto absolute left-0 top-0 flex items-baseline gap-1.5 whitespace-nowrap rounded-[3px] border border-[#35536f] bg-abyss/85 px-2 py-0.5 text-[0.85rem] hover:border-cyan max-sm:hidden">
-            <span className="font-medium">{l.name}</span><span className="num text-cyan" />
+            className="pointer-events-auto absolute left-0 top-0 flex items-baseline gap-2 whitespace-nowrap border-b-2 border-gold bg-smoke/85 px-2.5 py-1 text-[0.93rem] transition-colors hover:bg-raised max-sm:hidden">
+            <span className="font-medium">{l.name}</span><span className="num text-gilt" />
           </button>
         ))}
       </div>

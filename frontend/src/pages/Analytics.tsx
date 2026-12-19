@@ -1,16 +1,17 @@
+import { useReducedMotion } from 'framer-motion'
 import { useState } from 'react'
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { Comparison } from '../components/comparison'
-import { Empty, Loading, Note, Panel, useLoad } from '../components/ui'
+import { Count, Empty, Keys, Loading, Note, Panel, SeverityTag, useLoad } from '../components/ui'
 import { api } from '../lib/api'
 import { useStore } from '../lib/store'
 import type { Analytics as Data, Severity } from '../lib/types'
 
-// Checked with the palette validator on #0d1926; the legend and the gaps back up the colours.
-const ACCEPTED = '#2fae86'
-const REJECTED = '#e5484d'
-const THREATS = '#1fa3c4'
-const SEVERITY: Record<Severity, string> = { info: '#6f879c', low: '#1fa3c4', medium: '#c98500', high: '#e5484d', critical: '#e5484d' }
+// Both pairs pass the palette validator on #14100e and #1c1613; names, gaps and written numbers back up the colours.
+const ACCEPTED = '#3f9c7c'
+const REJECTED = '#d2553a'
+const THREATS = '#c08a35'
+const SEVERITY: Record<Severity, string> = { info: '#7a5a43', low: '#a08a6c', medium: '#c9803a', high: '#d2553a', critical: '#d2553a' }
 const RANGES = [['1', 'Last hour'], ['24', 'Last 24 hours'], ['168', 'Last 7 days']] as const
 
 const ATTACK: Record<string, string> = {
@@ -19,7 +20,7 @@ const ATTACK: Record<string, string> = {
 }
 
 export default function Analytics() {
-  const [hours, setHours] = useState('24')
+  const [hours, setHours] = useState<(typeof RANGES)[number][0]>('24')
   const latest = useStore((s) => s.events[0]?.id)
   const { data, error } = useLoad(() => api<Data>('GET', `/analytics?hours=${hours}`), [hours, latest])
   if (!data) return error ? <Note tone="bad">{error}</Note> : <Loading />
@@ -32,42 +33,40 @@ export default function Analytics() {
   const attempts = data.logins.success + data.logins.failed + data.logins.blocked
 
   return (
-    <div className="space-y-4">
-      <div role="group" aria-label="Time range" className="flex flex-wrap items-center gap-2">
-        {RANGES.map(([h, name]) => (
-          <button key={h} aria-pressed={hours === h} onClick={() => setHours(h)} className="rounded-[3px] border border-[#35536f] px-3 py-1.5 text-dim aria-pressed:border-cyan aria-pressed:bg-raised aria-pressed:text-ink">{name}</button>
-        ))}
-        <span className="text-dim">{data.events} events in this range</span>
+    <div className="space-y-11">
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+        <Keys label="Time range" options={RANGES} value={hours} onChange={setHours} />
+        <p className="text-dim"><span className="fig text-[1.9rem] text-bone"><Count value={data.events} /></span> events in this range</p>
       </div>
       {error && <Note tone="bad">{error}</Note>}
-      <div className="grid gap-4 xl:grid-cols-2">
+      <div className={`grid gap-x-12 gap-y-11 transition-opacity xl:grid-cols-[1.6fr_1fr] ${String(data.hours) === hours ? '' : 'opacity-50'}`}>
         <Panel title="Valve commands over time" aside={<Legend items={[['Accepted', ACCEPTED], ['Rejected', REJECTED]]} />}>
-          {total ? <Timeline data={timeline} series={[['accepted', 'Accepted', ACCEPTED], ['rejected', 'Rejected', REJECTED]]} /> : <Empty>No commands in this range.</Empty>}
-          <p className="text-dim">{total ? `${data.commands.accepted} accepted and ${data.commands.rejected} rejected, ${Math.round((100 * data.commands.rejected) / total)}% refused.` : ''}</p>
+          {total ? <Timeline tall data={timeline} series={[['accepted', 'Accepted', ACCEPTED], ['rejected', 'Rejected', REJECTED]]} /> : <Empty>No commands in this range.</Empty>}
+          {total > 0 && <p className="mt-2 text-dim">{data.commands.accepted} accepted and {data.commands.rejected} rejected, {Math.round((100 * data.commands.rejected) / total)}% refused.</p>}
         </Panel>
-        <Panel title="Violations over time">
+        <Panel title="Events by severity" kind="open">
+          <Rows rows={(Object.entries(data.severity) as [Severity, number][]).reverse().map(([k, n]) => ({ name: k, tag: <SeverityTag level={k} />, parts: [['events', n, SEVERITY[k]]] }))} />
+        </Panel>
+        <Panel title="Violations over time" kind="open">
           {data.offences.length ? <Timeline data={timeline} series={[['threats', 'Violations', THREATS]]} /> : <Empty>No violations in this range.</Empty>}
-          <p className="text-dim">Failed logins, refused access, rejected commands, tampering and replays on the main system.</p>
+          <p className="mt-2 text-dim">Failed logins, refused access, rejected commands, tampering and replays on the main system.</p>
         </Panel>
-        <Panel title="Kinds of violation">
-          {data.offences.length ? <Rows rows={data.offences.map((o) => ({ name: o.label, parts: [[o.count, THREATS]] }))} /> : <Empty>No violations in this range.</Empty>}
+        <Panel title="Kinds of violation" kind="open">
+          {data.offences.length ? <Rows rows={data.offences.map((o) => ({ name: o.label, parts: [['times', o.count, THREATS]] }))} /> : <Empty>No violations in this range.</Empty>}
         </Panel>
-        <Panel title="Events by severity">
-          <Rows rows={(Object.entries(data.severity) as [Severity, number][]).reverse().map(([k, n]) => ({ name: k, parts: [[n, SEVERITY[k]]] }))} />
+        <Panel title="Attack tests" kind="open" aside={<Legend items={[['Stopped', ACCEPTED], ['Got through', REJECTED]]} />}>
+          {data.attacks.length ? <Rows rows={data.attacks.map((a) => ({ name: ATTACK[a.attack] ?? a.attack, parts: [['stopped', a.blocked, ACCEPTED], ['got through', a.got_through, REJECTED]] }))} /> : <Empty>No attack tests in this range.</Empty>}
+          <p className="mt-3 text-dim">Single hostile attempts from the attack simulation, all versions together.</p>
         </Panel>
-        <Panel title="Login attempts">
+        <Panel title="Login attempts" kind="open">
           {attempts ? <Rows rows={[
-            { name: 'successful', parts: [[data.logins.success, ACCEPTED]] },
-            { name: 'wrong credentials', parts: [[data.logins.failed, REJECTED]] },
-            { name: 'refused while locked', parts: [[data.logins.blocked, REJECTED]] },
+            { name: 'Successful', parts: [['times', data.logins.success, ACCEPTED]] },
+            { name: 'Wrong credentials', parts: [['times', data.logins.failed, REJECTED]] },
+            { name: 'Refused while locked', parts: [['times', data.logins.blocked, REJECTED]] },
           ]} /> : <Empty>No login attempts in this range.</Empty>}
         </Panel>
-        <Panel title="Attack tests" aside={<Legend items={[['Stopped', ACCEPTED], ['Got through', REJECTED]]} />}>
-          {data.attacks.length ? <Rows rows={data.attacks.map((a) => ({ name: ATTACK[a.attack] ?? a.attack, parts: [[a.blocked, ACCEPTED], [a.got_through, REJECTED]] }))} /> : <Empty>No attack tests in this range.</Empty>}
-          <p className="mt-3 text-[0.9rem] text-dim">Single hostile attempts from the attack simulation, all versions together.</p>
-        </Panel>
       </div>
-      <Panel title="V1, V2 and V3 compared">
+      <Panel title="V1, V2 and V3 compared" kind="open">
         {data.comparison ? <Comparison data={data.comparison} /> : <Empty>Run all attacks on the attack simulation page to fill this table.</Empty>}
       </Panel>
     </div>
@@ -75,20 +74,31 @@ export default function Analytics() {
 }
 
 const Legend = ({ items }: { items: [string, string][] }) => (
-  <ul className="flex gap-4 text-[0.9rem]">{items.map(([name, color]) => <li key={name} className="flex items-center gap-1.5"><span className="size-2.5 rounded-[2px]" style={{ background: color }} />{name}</li>)}</ul>
+  <ul className="flex flex-wrap gap-x-5">{items.map(([name, color]) => <li key={name} className="flex items-center gap-2"><span aria-hidden className="size-3 rounded-[1px]" style={{ background: color }} />{name}</li>)}</ul>
 )
 
-function Timeline({ data, series }: { data: object[]; series: [string, string, string][] }) {
+interface Hint { active?: boolean; label?: string | number; payload?: readonly { name?: string | number; value?: unknown; color?: string }[] }
+/** Numbers first, names second; a short stroke keys each line to its bar. */
+const Reading = ({ active, label, payload }: Hint) => active && payload?.length ? (
+  <div className="rounded-[2px] border border-edge bg-smoke px-3.5 py-2.5 shadow-[0_8px_30px_#000a]">
+    <p className="num mb-1 text-dim">{label}</p>
+    {payload.map((p) => <p key={String(p.name)} className="flex items-center gap-2.5"><span className="h-[3px] w-4" style={{ background: p.color }} /><span className="num min-w-5 font-semibold">{String(p.value)}</span><span className="text-dim">{p.name}</span></p>)}
+  </div>
+) : null
+
+function Timeline({ data, series, tall }: { data: object[]; series: [string, string, string][]; tall?: boolean }) {
+  const reduced = useReducedMotion()
+  const tick = { fill: '#b3a189', fontSize: 13 }
   return (
-    <div className="h-56">
+    <div className={tall ? 'h-72' : 'h-60'}>
       <ResponsiveContainer>
-        <BarChart data={data} margin={{ top: 8, right: 4, left: -22, bottom: 0 }} accessibilityLayer>
-          <CartesianGrid vertical={false} stroke="#20364b" />
-          <XAxis dataKey="label" tick={{ fill: '#8ba3b8', fontSize: 12 }} tickLine={false} axisLine={{ stroke: '#35536f' }} minTickGap={28} />
-          <YAxis allowDecimals={false} tick={{ fill: '#8ba3b8', fontSize: 12 }} tickLine={false} axisLine={false} />
-          <Tooltip cursor={{ fill: '#dce8f214' }} contentStyle={{ background: '#142537', border: '1px solid #35536f', borderRadius: 4 }} itemStyle={{ color: '#dce8f2' }} labelStyle={{ color: '#8ba3b8' }} />
+        <BarChart data={data} margin={{ top: 8, right: 4, left: -20, bottom: 0 }} accessibilityLayer>
+          <CartesianGrid vertical={false} stroke="#33251c" />
+          <XAxis dataKey="label" tick={tick} tickLine={false} axisLine={{ stroke: '#7a5a43' }} minTickGap={28} tickMargin={6} />
+          <YAxis allowDecimals={false} tick={tick} tickLine={false} axisLine={false} />
+          <Tooltip cursor={{ fill: '#c49a4a1f' }} content={(p) => <Reading {...(p as unknown as Hint)} />} isAnimationActive={false} />
           {series.map(([key, name, color], i) => (
-            <Bar key={key} dataKey={key} name={name} stackId="a" fill={color} stroke="#0d1926" strokeWidth={2} maxBarSize={26} isAnimationActive={false} radius={i === series.length - 1 ? [4, 4, 0, 0] : 0} />
+            <Bar key={key} dataKey={key} name={name} stackId="a" fill={color} stroke={tall ? '#1c1613' : '#14100e'} strokeWidth={2} maxBarSize={24} isAnimationActive={!reduced} animationDuration={500} radius={i === series.length - 1 ? [4, 4, 0, 0] : 0} />
           ))}
         </BarChart>
       </ResponsiveContainer>
@@ -97,17 +107,19 @@ function Timeline({ data, series }: { data: object[]; series: [string, string, s
 }
 
 /** Horizontal bars with the number written out, so nothing depends on colour or hovering. */
-function Rows({ rows }: { rows: { name: string; parts: [number, string][] }[] }) {
-  const sum = (parts: [number, string][]) => parts.reduce((n, [v]) => n + v, 0)
+function Rows({ rows }: { rows: { name: string; tag?: React.ReactNode; parts: [string, number, string][] }[] }) {
+  const sum = (parts: [string, number, string][]) => parts.reduce((n, [, v]) => n + v, 0)
   const max = Math.max(1, ...rows.map((r) => sum(r.parts)))
   return (
     <table className="w-full">
       <tbody>
         {rows.map((r) => (
-          <tr key={r.name}>
-            <th scope="row" className="w-44 py-1.5 pr-3 text-left font-normal first-letter:uppercase">{r.name}</th>
-            <td><div className="flex h-4 gap-0.5">{r.parts.map(([v, color], i) => v > 0 && <span key={i} title={String(v)} className="rounded-[3px]" style={{ width: `${(v / max) * 100}%`, minWidth: 3, background: color }} />)}</div></td>
-            <td className="num w-20 pl-3 text-right">{r.parts.map(([v]) => v).join(' / ')}</td>
+          <tr key={r.name} className="group" title={`${r.name}: ${r.parts.map(([what, v]) => `${v} ${what}`).join(', ')}`}>
+            <th scope="row" className="w-40 py-2 pr-4 text-left font-normal leading-tight sm:w-48">{r.tag ?? r.name}</th>
+            <td><div className="flex h-[18px] gap-[2px] transition-[filter] group-hover:brightness-125">
+              {r.parts.map(([what, v, color]) => v > 0 && <span key={what} className="transition-[width] duration-700 ease-iron last:rounded-r-[4px]" style={{ width: `${(v / max) * 100}%`, minWidth: 3, background: color }} />)}
+            </div></td>
+            <td className="num w-16 pl-3 text-right font-medium">{r.parts.map(([, v]) => v).join(' / ')}</td>
           </tr>
         ))}
       </tbody>

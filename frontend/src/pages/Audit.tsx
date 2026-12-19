@@ -1,14 +1,16 @@
-import { ShieldCheck, ShieldX } from 'lucide-react'
+import { motion } from 'framer-motion'
+import { ChevronRight, Download, ShieldCheck, ShieldX } from 'lucide-react'
 import { Fragment, useEffect, useState } from 'react'
 import { categoryName, sourceName } from '../components/events'
 import { Button, dateTime, Empty, Loading, Note, Panel, SeverityTag, useAction } from '../components/ui'
 import { api, message } from '../lib/api'
 import { useStore } from '../lib/store'
-import type { AuditEvent } from '../lib/types'
+import type { AuditEvent, Severity } from '../lib/types'
 
 interface Verdict { intact: boolean; checked: number; message: string }
 const BLANK = { search: '', category: '', severity: '', source: '', result: '', actor: '' }
 const PAGE = 100
+const MARK: Record<Severity, string> = { info: 'border-l-line', low: 'border-l-dim', medium: 'border-l-warn', high: 'border-l-bad', critical: 'border-l-bad' }
 
 const query = (f: typeof BLANK, before?: number) =>
   new URLSearchParams(Object.entries({ ...f, before: before ? String(before) : '' }).filter(([, v]) => v)).toString()
@@ -47,21 +49,25 @@ export default function Audit() {
   )
 
   return (
-    <div className="space-y-4">
-      <Panel title="Log integrity" aside={<Button busy={busy === 'verify'} onClick={() => run('verify', async () => setVerdict(await api('GET', '/audit/verify')))}>Verify the log</Button>}>
-        {verdict ? (
-          <p role="status" className={`flex items-center gap-2 ${verdict.intact ? 'text-ok' : 'text-bad'}`}>
-            {verdict.intact ? <ShieldCheck aria-hidden /> : <ShieldX aria-hidden />}{verdict.message}
-          </p>
-        ) : <p className="text-dim">Each event is sealed with a keyed hash that includes the event before it. Verifying recalculates the whole chain, so a changed, removed or reordered event shows up.</p>}
-      </Panel>
-      <Panel title="Events" aside={admin && (
+    <div className="space-y-10">
+      <section className={`flex flex-wrap items-center gap-x-6 gap-y-4 border-l-[3px] px-5 py-4 transition-colors duration-500 ${verdict ? (verdict.intact ? 'border-ok bg-soot' : 'border-bad bg-breach') : 'border-gold bg-soot'}`}>
+        <div className="min-w-0 flex-1 basis-80">
+          <h2 className="text-[1.45rem]">Log integrity</h2>
+          {verdict ? (
+            <motion.p role="status" initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} className={`mt-1.5 flex items-center gap-2 text-[1.08rem] font-medium ${verdict.intact ? 'text-ok' : 'text-bad'}`}>
+              {verdict.intact ? <ShieldCheck aria-hidden className="shrink-0" /> : <ShieldX aria-hidden className="shrink-0" />}{verdict.message}
+            </motion.p>
+          ) : <p className="mt-1.5 max-w-[80ch] text-dim">Each event is sealed with a keyed hash that includes the event before it. Verifying recalculates the whole chain, so a changed, removed or reordered event shows up.</p>}
+        </div>
+        <Button tone={verdict ? 'quiet' : 'primary'} busy={busy === 'verify'} onClick={() => run('verify', async () => setVerdict(await api('GET', '/audit/verify')))}>Verify the log</Button>
+      </section>
+      <Panel title="Events" kind="open" aside={admin && (
         <div className="flex gap-2">{['csv', 'json'].map((kind) => (
-          <a key={kind} download href={`/api/audit/export/${kind}?${query(filter)}`} className="rounded-[3px] border border-[#35536f] px-3 py-1.5 hover:bg-raised">Export {kind.toUpperCase()}</a>
+          <a key={kind} download href={`/api/audit/export/${kind}?${query(filter)}`} className="flex min-h-10 items-center gap-2 rounded-[2px] border border-edge px-4 transition-colors hover:border-gold hover:bg-raised"><Download size={16} aria-hidden />Export {kind.toUpperCase()}</a>
         ))}</div>
       )}>
-        <div className="mb-4 flex flex-wrap gap-2">
-          <input type="search" aria-label="Search events" placeholder="Search user, command or reason" className="field w-72! max-w-full" value={filter.search} onChange={(e) => setFilter({ ...filter, search: e.target.value })} />
+        <div className="mb-5 flex flex-wrap gap-2">
+          <input type="search" aria-label="Search events" placeholder="Search user, command or reason" className="field w-80! max-w-full" value={filter.search} onChange={(e) => setFilter({ ...filter, search: e.target.value })} />
           {select('category', 'Category', categories, categoryName)}
           {select('severity', 'Severity', ['info', 'low', 'medium', 'high', 'critical'])}
           {select('result', 'Result', ['ok', 'accepted', 'rejected', 'error'])}
@@ -70,41 +76,44 @@ export default function Audit() {
         </div>
         {(error || loadError) && <Note tone="bad" className="mb-3">{error || loadError}</Note>}
         {!events ? !loadError && <Loading /> : !events.length ? <Empty>No events match these filters.</Empty> : (
-          <div className="relative overflow-x-auto">
-            <table className="w-full min-w-[62rem] text-left text-[0.93rem]">
-              <thead className="text-dim"><tr>{['Time', 'User', 'Category', 'Command', 'Result', 'Reason', 'Severity', 'Source'].map((h) => <th key={h} className="pb-2 pr-3 font-medium">{h}</th>)}</tr></thead>
-              <tbody className="divide-y divide-line">
-                {events.map((e) => (
-                  <Fragment key={e.id}>
-                    <tr className="align-top">
-                      <td className="num whitespace-nowrap py-2 pr-3 text-[0.85rem]">
-                        <button className="text-left text-cyan underline-offset-4 hover:underline" aria-expanded={open === e.id} onClick={() => setOpen(open === e.id ? null : e.id)}>{dateTime(e.ts)}</button>
-                      </td>
-                      <td className="py-2 pr-3">{e.actor}</td>
-                      <td className="py-2 pr-3">{categoryName(e.category)}</td>
-                      <td className="num max-w-60 break-words py-2 pr-3 text-[0.88rem]">{e.command}</td>
-                      <td className={`py-2 pr-3 ${e.result === 'rejected' || e.result === 'error' ? 'text-bad' : e.result === 'accepted' ? 'text-ok' : 'text-dim'}`}>{e.result}</td>
-                      <td className="max-w-72 break-words py-2 pr-3">{e.reason}</td>
-                      <td className="py-2 pr-3"><SeverityTag level={e.severity} /></td>
-                      <td className="py-2">{sourceName(e.source)}</td>
-                    </tr>
-                    {open === e.id && (
-                      <tr className="border-t-0!"><td colSpan={8} className="pb-3">
-                        <dl className="num grid gap-x-4 gap-y-1 rounded-[3px] bg-raised/60 p-3 text-[0.85rem] sm:grid-cols-[auto_1fr]">
-                          <dt className="text-dim">event</dt><dd>{e.id}</dd>
-                          {e.layer && <><dt className="text-dim">layer</dt><dd>{e.layer}</dd></>}
-                          {Object.entries(e.detail).map(([k, v]) => <Fragment key={k}><dt className="text-dim">{k}</dt><dd className="break-all">{String(v)}</dd></Fragment>)}
-                          <dt className="text-dim">hash</dt><dd className="break-all">{e.hash}</dd>
-                        </dl>
-                      </td></tr>
-                    )}
-                  </Fragment>
-                ))}
+          <div className="relative overflow-x-auto" tabIndex={0} role="region" aria-label="Table of events">
+            <table className="w-full min-w-[60rem] text-left">
+              <thead className="text-dim"><tr>{['Time', 'User', 'Category', 'Command', 'Result', 'Reason', 'Severity', 'Source'].map((h) => <th key={h} className="pb-2.5 pr-4 font-medium first:pl-8">{h}</th>)}</tr></thead>
+              <tbody>
+                {events.map((e) => {
+                  const shown = open === e.id
+                  return (
+                    <Fragment key={e.id}>
+                      <tr className={`border-t border-line align-top transition-colors hover:bg-soot ${shown ? 'bg-soot' : ''}`}>
+                        <td className={`num whitespace-nowrap border-l-[3px] py-2.5 pl-2.5 pr-4 ${MARK[e.severity]}`}>
+                          <button className="link flex items-center gap-1.5 text-left" aria-expanded={shown} onClick={() => setOpen(shown ? null : e.id)}><ChevronRight size={15} aria-hidden className={`transition-transform ${shown ? 'rotate-90' : ''}`} />{dateTime(e.ts)}</button>
+                        </td>
+                        <td className="py-2.5 pr-4">{e.actor}</td>
+                        <td className="py-2.5 pr-4 font-medium">{categoryName(e.category)}</td>
+                        <td className="code max-w-60 break-words py-2.5 pr-4">{e.command}</td>
+                        <td className={`py-2.5 pr-4 ${e.result === 'rejected' || e.result === 'error' ? 'text-bad' : e.result === 'accepted' ? 'text-ok' : 'text-dim'}`}>{e.result}</td>
+                        <td className="max-w-72 break-words py-2.5 pr-4">{e.reason}</td>
+                        <td className="py-2.5 pr-4"><SeverityTag level={e.severity} /></td>
+                        <td className="py-2.5">{sourceName(e.source)}</td>
+                      </tr>
+                      {shown && (
+                        <tr className="bg-soot"><td colSpan={8} className={`border-l-[3px] pb-4 pl-8 pr-4 ${MARK[e.severity]}`}>
+                          <motion.dl initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} className="grid gap-x-5 gap-y-1 border-t border-line pt-3 sm:grid-cols-[auto_1fr]">
+                            <dt className="text-dim">event</dt><dd className="code">{e.id}</dd>
+                            {e.layer && <><dt className="text-dim">layer</dt><dd>{e.layer}</dd></>}
+                            {Object.entries(e.detail).map(([k, v]) => <Fragment key={k}><dt className="text-dim">{k}</dt><dd className="code break-all">{String(v)}</dd></Fragment>)}
+                            <dt className="text-dim">hash</dt><dd className="code break-all">{e.hash}</dd>
+                          </motion.dl>
+                        </td></tr>
+                      )}
+                    </Fragment>
+                  )
+                })}
               </tbody>
             </table>
           </div>
         )}
-        {more && <Button className="mt-4" busy={busy === 'more'} onClick={older}>Show older events</Button>}
+        {more && <Button className="mt-5" busy={busy === 'more'} onClick={older}>Show older events</Button>}
       </Panel>
     </div>
   )

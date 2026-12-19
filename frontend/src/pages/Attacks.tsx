@@ -3,7 +3,7 @@ import { ShieldCheck, ShieldX } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Chain, type LinkState } from '../components/chain'
 import { Comparison } from '../components/comparison'
-import { Button, Empty, Loading, Note, Outcome, Panel, PasswordDialog, SeverityTag, useAction, useLoad } from '../components/ui'
+import { Button, Empty, Keys, Loading, Note, Outcome, Panel, PasswordDialog, SeverityTag, useAction, useLoad } from '../components/ui'
 import { api } from '../lib/api'
 import { useStore } from '../lib/store'
 import type { AttackInfo, AttackRun, Comparison as ComparisonData, Version } from '../lib/types'
@@ -12,6 +12,8 @@ import type { AttackInfo, AttackRun, Comparison as ComparisonData, Version } fro
 const LAYERS: [string, Version][] = [
   ['Brute-force protection', 2], ['Authentication', 2], ['Role authorization', 2], ['Input validation', 1], ['Device firmware', 1],
 ]
+const VERSIONS: [Version, string][] = [[1, 'V1'], [2, 'V2'], [3, 'V3']]
+const EASE = [0.22, 1, 0.36, 1] as const
 
 export default function Attacks() {
   const { snapshot, user } = useStore()
@@ -42,44 +44,45 @@ export default function Attacks() {
   const disarm = () => run('disarm', async () => { await api('POST', '/attacks/disarm'); setArmedUntil(0) })
 
   return (
-    <div className="space-y-4">
-      <div className="grid gap-4 lg:grid-cols-[17rem_1fr]">
-        <Panel title="Attack">
-          <ul className="space-y-1">
+    <div className="space-y-10">
+      <div className="grid gap-x-10 gap-y-8 lg:grid-cols-[17rem_1fr]">
+        <section className="min-w-0">
+          <h2 className="mb-3 text-[1.45rem]">Attack</h2>
+          <ul className="max-lg:flex max-lg:gap-1 max-lg:overflow-x-auto max-lg:pb-2 lg:border-l lg:border-line">
             {list.data.attacks.map((a) => (
-              <li key={a.id}>
+              <li key={a.id} className="shrink-0">
                 <button aria-pressed={a.id === chosen} onClick={() => { setChosen(a.id); setResult(null) }}
-                  className="w-full rounded-[3px] border border-transparent px-3 py-2 text-left text-dim hover:bg-raised hover:text-ink aria-pressed:border-cyan/50 aria-pressed:bg-raised aria-pressed:text-ink">{a.title}</button>
+                  className="min-h-11 w-full border-transparent px-4 py-2 text-left text-dim transition-colors hover:bg-raised hover:text-bone aria-pressed:border-gold aria-pressed:bg-raised aria-pressed:text-bone max-lg:whitespace-nowrap max-lg:border-b-[3px] lg:-ml-px lg:border-l-[3px]">{a.title}</button>
               </li>
             ))}
           </ul>
-        </Panel>
-        <div className="min-w-0 space-y-4">
-          <Panel title={attack.title}>
-            <p>{attack.summary}</p>
-            <p className="text-dim">Attacker's goal: {attack.goal.charAt(0).toLowerCase() + attack.goal.slice(1)}.</p>
-            <div className="mt-4 flex flex-wrap items-center gap-3">
-              <div role="group" aria-label="Security version to attack" className="flex">
-                {([1, 2, 3] as Version[]).map((v) => (
-                  <button key={v} disabled={armed} aria-pressed={shownVersion === v} onClick={() => { setVersion(v); setResult(null) }}
-                    className="border border-[#35536f] px-4 py-1.5 not-first:border-l-0 first:rounded-l-[3px] last:rounded-r-[3px] disabled:opacity-50 aria-pressed:bg-cyan aria-pressed:font-semibold aria-pressed:text-abyss">V{v}</button>
-                ))}
+        </section>
+        <div className="min-w-0 space-y-8">
+          <section>
+            <motion.div key={attack.id} initial={{ opacity: 0, x: -14 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.4, ease: EASE }}>
+              <h2 className="text-[2.4rem]">{attack.title}</h2>
+              <p className="mt-3 max-w-[65ch] text-[1.1rem]">{attack.summary}</p>
+              <p className="mt-1 max-w-[65ch] text-dim">Attacker's goal: {attack.goal.charAt(0).toLowerCase() + attack.goal.slice(1)}.</p>
+            </motion.div>
+            <div className={`mt-6 rounded-[3px] border p-4 sm:p-5 ${armed ? 'border-bad bg-breach' : 'border-line bg-soot'}`}>
+              <div className="flex flex-wrap items-center gap-3">
+                <Keys label="Security version to attack" options={VERSIONS} value={shownVersion} disabled={armed} onChange={(v) => { setVersion(v); setResult(null) }} />
+                <Button tone={armed ? 'danger' : 'primary'} busy={busy === 'run'} onClick={start}>{armed ? 'Run on the real device' : 'Run in the sandbox'}</Button>
+                {armed
+                  ? <><span className="fig text-[1.5rem] text-warn">{Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')} left</span><Button onClick={disarm}>Back to sandbox</Button></>
+                  : liveReady && user?.role === 'admin' && <Button onClick={() => setArming(true)}>Test the real device</Button>}
               </div>
-              <Button tone={armed ? 'danger' : 'primary'} busy={busy === 'run'} onClick={start}>{armed ? 'Run on the real device' : 'Run in the sandbox'}</Button>
-              {armed
-                ? <><span className="num text-warn">{Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')} left</span><Button onClick={disarm}>Back to sandbox</Button></>
-                : liveReady && user?.role === 'admin' && <Button onClick={() => setArming(true)}>Test the real device</Button>}
+              <p className="mt-3 text-dim">
+                {armed ? 'Commands go to the physical prototype. Angles stay between 0° and 90°, and the valve is closed after the test.'
+                  : 'The sandbox uses a separate virtual device. It runs the same security code and cannot affect the main system.'}
+              </p>
+              {error && <Note tone="bad" className="mt-3">{error}</Note>}
             </div>
-            <p className="mt-3 text-[0.9rem] text-dim">
-              {armed ? 'Commands go to the physical prototype. Angles stay between 0° and 90°, and the valve is closed after the test.'
-                : 'The sandbox uses a separate virtual device. It runs the same security code and cannot affect the main system.'}
-            </p>
-            {error && <Note tone="bad" className="mt-3">{error}</Note>}
-          </Panel>
-          {result ? <Result run={result} /> : <Panel><Empty>Run the attack to see what each security layer answers.</Empty></Panel>}
+          </section>
+          {result ? <Result run={result} /> : <div className="border-y border-line"><Empty>Run the attack to see what each security layer answers.</Empty></div>}
         </div>
       </div>
-      <Panel title="V1, V2 and V3 compared" aside={
+      <Panel title="V1, V2 and V3 compared" kind="open" aside={
         <Button busy={busy === 'compare'} onClick={() => run('compare', async () => setComparison(await api('POST', '/attacks/compare')))}>Run all attacks</Button>}>
         {comparison ? <Comparison data={comparison} /> : <Empty>Not run yet. This sends the same eight attacks to all three versions in the sandbox.</Empty>}
       </Panel>
@@ -98,46 +101,49 @@ function Result({ run }: { run: AttackRun }) {
   const links = LAYERS.map(([name, since]): { name: string; state: LinkState; note: string } => {
     const stopped = hostile.filter((s) => !s.accepted && s.layer === name).length
     if (since > run.version) return { name, state: 'absent', note: `Not in V${run.version}` }
-    if (name === 'Device firmware' && run.got_through) return { name, state: 'ok', note: `Executed ${run.got_through}` }
-    return stopped ? { name, state: 'blocked', note: `Stopped ${stopped}` } : { name, state: 'idle', note: 'Stopped none' }
+    if (name === 'Device firmware' && run.got_through) return { name, state: 'off', note: `Executed ${run.got_through}` }
+    return stopped ? { name, state: 'ok', note: `Stopped ${stopped}` } : { name, state: 'idle', note: 'Stopped none' }
   })
   return (
-    <Panel title={`Result against V${run.version}${run.source === 'live-test' ? ' on the real device' : ''}`}>
-      <div role="status" className={`mb-4 flex items-center gap-3 rounded-[4px] border p-3 ${run.blocked ? 'border-ok/60' : 'border-bad bg-[#3a1015]'}`}>
-        {run.blocked ? <ShieldCheck className="shrink-0 text-ok" size={30} aria-hidden /> : <ShieldX className="shrink-0 text-bad" size={30} aria-hidden />}
+    <section aria-label={`Result against V${run.version}`}>
+      <motion.div role="status" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease: EASE }}
+        className={`mb-8 flex items-center gap-5 border-l-[3px] p-5 ${run.blocked ? 'border-ok bg-[#1d2a24]' : 'border-bad bg-breach'}`}>
+        {run.blocked ? <ShieldCheck className="shrink-0 text-ok" size={46} strokeWidth={1.5} aria-hidden /> : <ShieldX className="shrink-0 text-bad" size={46} strokeWidth={1.5} aria-hidden />}
         <div>
-          <p className="font-head text-2xl font-semibold leading-tight">{run.blocked ? 'Attack stopped' : 'Attack succeeded'}</p>
-          <p className="text-dim">{run.blocked ? `Hostile attempts refused: ${run.attempts} of ${run.attempts}.` : `${run.got_through} of ${run.attempts} hostile attempts got through. V${run.version} does not protect against this.`}</p>
+          <p className="font-head text-[2.1rem] font-semibold leading-none">{run.blocked ? 'Attack stopped' : 'Attack succeeded'}</p>
+          <p className="mt-1.5 text-[#d8c9b0]">
+            V{run.version}{run.source === 'live-test' ? ' on the real device' : ' in the sandbox'}. {run.blocked ? `Hostile attempts refused: ${run.attempts} of ${run.attempts}.` : `${run.got_through} of ${run.attempts} hostile attempts got through. V${run.version} does not protect against this.`}
+          </p>
         </div>
-      </div>
+      </motion.div>
       <Chain label="Security layers" links={links} />
-      <ol className="mt-5 space-y-3">
+      <ol className="mt-8">
         {run.steps.map((s, i) => (
-          <motion.li key={i} initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.22, duration: 0.25 }}
-            className="grid gap-x-4 gap-y-1 border-t border-line pt-3 md:grid-cols-[1.5rem_1fr_auto]">
-            <span className="num text-dim">{i + 1}</span>
+          <motion.li key={i} initial={{ opacity: 0, x: -14 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.15 + i * 0.2, duration: 0.35, ease: EASE }}
+            className="grid gap-x-5 gap-y-2 border-t border-line py-4 md:grid-cols-[2rem_1fr_auto]">
+            <span className="fig text-[1.6rem] text-dim">{i + 1}</span>
             <div className="min-w-0">
               <p className="font-medium">{s.title}{!s.hostile && <span className="font-normal text-dim"> (normal use)</span>}</p>
-              <dl className="num mt-1 grid grid-cols-[5.5rem_1fr] text-[0.87rem]">
-                <dt className="text-dim">sent</dt><dd className="break-all">{s.sent}</dd>
-                <dt className="text-dim">answer</dt><dd className="break-all">{s.response}</dd>
+              <dl className="mt-1.5 grid grid-cols-[4.5rem_1fr] gap-y-0.5">
+                <dt className="text-dim">Sent</dt><dd className="code break-all">{s.sent}</dd>
+                <dt className="text-dim">Answer</dt><dd className="code break-all">{s.response}</dd>
               </dl>
-              <p className={`mt-1 text-[0.92rem] ${s.hostile && s.before !== s.after ? 'text-bad' : 'text-dim'}`}>{s.effect} ({run.source === 'live-test' ? 'acknowledged by the real device' : 'virtual device'}).</p>
+              <p className={`mt-1.5 ${s.hostile && s.before !== s.after ? 'text-bad' : 'text-dim'}`}>{s.effect} ({run.source === 'live-test' ? 'acknowledged by the real device' : 'virtual device'}).</p>
             </div>
-            <div className="md:text-right"><Outcome accepted={s.accepted} /><p className="mt-1 text-[0.88rem] text-dim">by {s.layer}</p></div>
+            <div className="md:text-right"><Outcome accepted={s.accepted} /><p className="mt-1 text-dim">by {s.layer}</p></div>
           </motion.li>
         ))}
       </ol>
       {run.alerts.length > 0 && (
-        <div className="mt-5 border-t border-line pt-3">
-          <h3 className="mb-2 text-lg">What threat detection made of it</h3>
+        <div className="border-t border-line pt-5">
+          <h3 className="mb-3 text-[1.3rem]">What threat detection made of it</h3>
           <ul className="space-y-2">
             {run.alerts.map((a, i) => (
-              <li key={i} className="flex flex-wrap items-center gap-2"><SeverityTag level={a.severity} />{a.title}{a.lockdown && <span className="text-dim">(outside a test this starts a lockdown)</span>}</li>
+              <li key={i} className="flex flex-wrap items-center gap-3"><SeverityTag level={a.severity} />{a.title}{a.lockdown && <span className="text-dim">(outside a test this starts a lockdown)</span>}</li>
             ))}
           </ul>
         </div>
       )}
-    </Panel>
+    </section>
   )
 }

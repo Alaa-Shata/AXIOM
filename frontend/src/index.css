@@ -1,61 +1,88 @@
 @import 'tailwindcss';
 
+/* The Ember Protocol: a Gothic waterworks at night. Five core colours; everything else is derived from them.
+   Contrast on smoke: bone 13.6, dim 7.5, gold 7.3, ok 8.3, bad 7.4, warn 8.2, water 8.7, edge 3.0 (control borders). */
 @theme {
-  --color-abyss: #07101b;
-  --color-panel: #0d1926;
-  --color-raised: #142537;
-  --color-line: #20364b;
-  --color-ink: #dce8f2;
-  --color-dim: #8ba3b8;
-  --color-cyan: #35c9e8;
-  --color-blue: #3b8cff;
-  --color-ok: #36c596;
-  --color-bad: #f8696d;
-  --color-warn: #f0a92e;
+  --color-smoke: #14100e;
+  --color-wax: #5a3a2a;
+  --color-gold: #c49a4a;
+  --color-bone: #e8d9bf;
+  --color-ember: #8a2f22;
+
+  --color-soot: #1c1613; /* plates */
+  --color-raised: #2a1e18; /* selected and hovered surfaces */
+  --color-line: #3d2b20; /* rules between things */
+  --color-edge: #7a5a43; /* borders of controls */
+  --color-dim: #b3a189; /* secondary text */
+  --color-gilt: #e0b868; /* gold, lit */
+  --color-breach: #3a1712; /* surface of a dangerous state */
+
+  --color-ok: #74b99d; /* patina on bronze */
+  --color-bad: #ef8468;
+  --color-warn: #e59a4f;
+  --color-water: #8fb7bd; /* only ever water */
+
   --font-sans: 'Barlow', system-ui, sans-serif;
-  --font-head: 'Barlow Condensed', 'Barlow', sans-serif;
-  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --font-head: 'Grenze', Georgia, serif;
+  --font-mark: 'Grenze Gotisch', 'Grenze', serif;
+  --font-fig: 'Barlow Condensed', 'Barlow', sans-serif;
+  --font-code: 'IBM Plex Mono', ui-monospace, monospace;
+
+  --ease-iron: cubic-bezier(0.22, 1, 0.36, 1); /* heavy parts: quick start, long settle */
 }
 
+@custom-variant short (@media (max-height: 800px)); /* laptops: the whole navigation fits without scrolling */
+
 @layer base {
-  html { background: var(--color-abyss); color: var(--color-ink); font-family: var(--font-sans); font-size: 15px; }
-  h1, h2, h3 { font-family: var(--font-head); font-weight: 600; text-wrap: balance; }
+  html { background: var(--color-smoke); color: var(--color-bone); font-family: var(--font-sans); font-size: 15px; line-height: 1.5; }
+  h1, h2, h3 { font-family: var(--font-head); font-weight: 600; line-height: 1.1; text-wrap: balance; }
   button, [role='button'], select, label:has(input) { cursor: pointer; }
-  button:disabled { cursor: not-allowed; }
-  :focus-visible { outline: 2px solid var(--color-cyan); outline-offset: 2px; }
-  ::selection { background: #35c9e855; }
-  * { scrollbar-color: var(--color-line) transparent; scrollbar-width: thin; }
-  dialog::backdrop { background: #030810cc; }
+  button:disabled, select:disabled { cursor: not-allowed; }
+  :focus-visible { outline: 2px solid var(--color-gilt); outline-offset: 2px; }
+  ::selection { background: #c49a4a66; }
+  * { scrollbar-color: var(--color-wax) transparent; scrollbar-width: thin; }
+  dialog::backdrop { background: #0a0706d9; }
   input, select, textarea { font: inherit; }
+  option { background: var(--color-soot); }
 }
 
 @utility field {
   width: 100%;
-  background: var(--color-abyss);
-  border: 1px solid #35536f;
-  border-radius: 3px;
-  padding: 0.5rem 0.65rem;
-  color: var(--color-ink);
+  min-height: 2.5rem;
+  background: var(--color-smoke);
+  border: 1px solid var(--color-edge);
+  border-radius: 2px;
+  padding: 0.45rem 0.7rem;
+  color: var(--color-bone);
+  transition: border-color 0.15s;
+  &:hover:not(:disabled) { border-color: var(--color-gold); }
+  &:disabled { opacity: 0.6; }
+  &::placeholder { color: var(--color-dim); }
 }
+/* Readings that change or stand in columns. */
+@utility num { font-variant-numeric: tabular-nums; }
+/* Large figures, like stamped plates on machinery. */
+@utility fig { font-family: var(--font-fig); font-weight: 600; line-height: 1; }
+/* What really travels on the cable. */
+@utility code { font-family: var(--font-code); font-size: 0.9em; }
+@utility link { color: var(--color-gilt); text-underline-offset: 4px; &:hover { text-decoration: underline; } }
 
-@utility num {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-}
-
-/* Slider used for the valve angle: a thick industrial fader. */
-.fader { appearance: none; width: 100%; height: 36px; background: transparent; }
+/* Slider for the valve angle: a brass fader on a machined track. */
+.fader { appearance: none; width: 100%; height: 40px; background: transparent; cursor: grab; }
+.fader:active { cursor: grabbing; }
 .fader::-webkit-slider-runnable-track {
-  height: 10px; border-radius: 2px; border: 1px solid var(--color-line);
-  background: linear-gradient(to right, var(--color-cyan) var(--fill), var(--color-abyss) var(--fill));
+  height: 8px; border-radius: 1px; border: 1px solid var(--color-edge);
+  background: linear-gradient(to right, var(--color-gold) var(--fill), var(--color-smoke) var(--fill));
 }
 .fader::-webkit-slider-thumb {
-  appearance: none; width: 20px; height: 34px; margin-top: -13px; border-radius: 3px; cursor: grab;
-  background: linear-gradient(90deg, #b9cbdb 45%, #07101b 45% 55%, #b9cbdb 55%);
+  appearance: none; width: 22px; height: 36px; margin-top: -15px; border: 1px solid #f3dca6; border-radius: 2px;
+  background: linear-gradient(90deg, #8f6c2e, #e0b868 30% 44%, #14100e 44% 56%, #e0b868 56% 70%, #8f6c2e);
+  transition: filter 0.15s;
 }
-.fader::-moz-range-track { height: 10px; border-radius: 2px; background: linear-gradient(to right, var(--color-cyan) var(--fill), var(--color-abyss) var(--fill)); border: 1px solid var(--color-line); }
-.fader::-moz-range-thumb { width: 18px; height: 32px; border: 0; border-radius: 3px; background: linear-gradient(90deg, #b9cbdb 45%, #07101b 45% 55%, #b9cbdb 55%); }
-.fader:disabled { opacity: 0.45; }
+.fader:hover:not(:disabled)::-webkit-slider-thumb { filter: brightness(1.12); }
+.fader::-moz-range-track { height: 8px; border-radius: 1px; background: linear-gradient(to right, var(--color-gold) var(--fill), var(--color-smoke) var(--fill)); border: 1px solid var(--color-edge); }
+.fader::-moz-range-thumb { width: 20px; height: 34px; border: 1px solid #f3dca6; border-radius: 2px; background: linear-gradient(90deg, #8f6c2e, #e0b868 30% 44%, #14100e 44% 56%, #e0b868 56% 70%, #8f6c2e); }
+.fader:disabled { opacity: 0.45; cursor: not-allowed; }
 
 /* Moving dots along a wire: round caps on near-zero dashes. Units: user space. */
 @keyframes flow { to { stroke-dashoffset: -18; } }
@@ -64,15 +91,31 @@
 .ring { animation: ring 0.55s ease-out infinite; transform-box: fill-box; transform-origin: center; }
 @keyframes shake { 25% { translate: 0 -1.6px; } 75% { translate: 0 1.6px; } }
 .shake { animation: shake 0.06s linear infinite; }
-@keyframes spin { to { rotate: 360deg; } }
-.spin { animation: spin 1s linear infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes turn { to { rotate: 360deg; } }
+.turn { animation: turn 2.4s linear infinite; transform-origin: center; }
+/* Candlelight on the entry page: opacity only, so it costs nothing. */
+@keyframes candle { 0%, 100% { opacity: 0.5; } 22% { opacity: 0.78; } 41% { opacity: 0.58; } 63% { opacity: 0.9; } 80% { opacity: 0.62; } }
+.candle { animation: candle 7s ease-in-out infinite; }
+@keyframes cue { 0% { transform: translateY(-100%); } 60%, 100% { transform: translateY(100%); } }
+.cue { animation: cue 2.4s var(--ease-iron) infinite; }
+/* How much of a demonstration step has passed. */
+@keyframes fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .flow, .ring, .shake, .spin { animation: none; }
+  .flow, .ring, .shake, .turn, .candle, .cue { animation: none; }
+  * { scroll-behavior: auto !important; }
 }
 
 /* Board components: visible focus and selection on SVG groups. */
-.part { transition: filter 0.15s; }
-.part:hover { filter: brightness(1.12); }
-.part[data-selected] { filter: drop-shadow(0 0 5px #35c9e8); }
-.part:focus-visible { filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 7px #35c9e8); }
+.part { transition: filter 0.2s; }
+.part:hover { filter: brightness(1.14); }
+.part[data-selected] { filter: drop-shadow(0 0 1.5px #ffe9b8) drop-shadow(0 0 7px #e0b868); }
+.part:focus-visible { filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 8px #e0b868); }
+
+/* The plate on the entry page ends in a pointed arch, like the windows of the hall. */
+.lancet { clip-path: path('M0 150 C 4 84 84 26 208 0 C 332 26 412 84 416 150 L 416 151 L 0 151 Z'); }
+
+/* One command passing down the command path. */
+@keyframes signal { 0% { left: 0; opacity: 0; } 12% { opacity: 1; } 85% { opacity: 1; } 100% { left: 84%; opacity: 0; } }
+.signal { opacity: 0; background: radial-gradient(closest-side, #ffe9b8, #e0b86888 40%, transparent); animation: signal 1.1s cubic-bezier(0.5, 0, 0.4, 1) 1; }
+@media (prefers-reduced-motion: reduce) { .signal { animation: none; } }
